@@ -1,0 +1,60 @@
+package com.example.team07application
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.TypeConverters
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.team07application.bills.data.Bill
+import com.example.team07application.bills.data.BillDao
+import com.example.team07application.properties.data.Property
+import com.example.team07application.properties.data.PropertyDao
+import com.example.team07application.relational.bill.BillTenantCrossRef
+import com.example.team07application.relational.property.PropertyBillCrossRef
+import com.example.team07application.relational.property.PropertyTenantCrossRef
+import com.example.team07application.tenant.data.Tenant
+import com.example.team07application.tenant.data.TenantDao
+import com.example.team07application.utils.DatabaseSeeder
+import com.example.team07application.utils.DateConverters
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+
+@Database(entities = [Tenant::class, Property::class, Bill::class, PropertyTenantCrossRef::class, PropertyBillCrossRef::class, BillTenantCrossRef::class], version = 2, exportSchema = false)
+@TypeConverters(DateConverters::class)
+abstract class AppDatabase : RoomDatabase() {
+
+    abstract fun tenantDao(): TenantDao
+    abstract fun propertyDao(): PropertyDao
+    abstract fun billDao(): BillDao
+
+    companion object {
+        @Volatile
+        private var INSTANCE: AppDatabase? = null
+
+        fun getDatabase(context: Context): AppDatabase {
+            return INSTANCE ?: synchronized(this) {
+                val instance = Room.databaseBuilder(
+                    context.applicationContext,
+                    AppDatabase::class.java,
+                    "app_database"
+                )
+                .fallbackToDestructiveMigration()
+                .addCallback(object : RoomDatabase.Callback() {
+                    override fun onCreate(db: SupportSQLiteDatabase) {
+                        super.onCreate(db)
+                        INSTANCE?.let {
+                            CoroutineScope(Dispatchers.IO).launch {
+                                DatabaseSeeder().seed(it)
+                            }
+                        }
+                    }
+                })
+                .build()
+                INSTANCE = instance
+                instance
+            }
+        }
+    }
+}

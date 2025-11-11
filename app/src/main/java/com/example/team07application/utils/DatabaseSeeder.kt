@@ -1,0 +1,52 @@
+package com.example.team07application.utils
+
+import com.example.team07application.AppDatabase
+import com.example.team07application.properties.data.Property
+import com.example.team07application.relational.property.PropertyTenantCrossRef
+import com.example.team07application.relational.property.PropertyBillCrossRef
+import com.example.team07application.bills.data.Bill
+import com.example.team07application.relational.bill.BillTenantCrossRef
+import com.example.team07application.tenant.data.Tenant
+import java.time.Instant
+
+/**
+ * This file fills the database with a bunch of dummy data for testing
+ * The data here is just vibe coded slop
+ */
+class DatabaseSeeder {
+    suspend fun seed(appDatabase: AppDatabase) {
+        val propertyDao = appDatabase.propertyDao()
+        val tenantDao = appDatabase.tenantDao()
+        val billDao = appDatabase.billDao()
+
+        // Add tenants
+        val tenant1 = Tenant(id = 1, name="John Smith", email = "john.smith@example.com", phoneNumber = "123-456-7890")
+        val tenant2 = Tenant(id = 2, name = "Jane Doe", email = "jane.doe@example.com", phoneNumber = "098-765-4321")
+        val tenant3 = Tenant(id = 3, name = "Liam Gallagher", email = "liam.gallagher@example.com", phoneNumber = "555-555-5555")
+        tenantDao.insert(tenant1)
+        tenantDao.insert(tenant2)
+        tenantDao.insert(tenant3)
+
+        // Add properties
+        val property1 = Property(id = 1, address = "123 Fake St", accessInstructions = "Key under mat", imagePath = "/path/to/image1.jpg", latitude = null, longitude = null)
+        val property2 = Property(id = 2, address = "456 Fake St", accessInstructions = "Key under mat", imagePath = "/path/to/image2.jpg", latitude = null, longitude = null)
+
+        propertyDao.insert(property1)
+        propertyDao.insert(property2)
+
+        // Create a bill for property1
+        val bill1 = Bill(id = 1, propertyId = 1, amount = 120.0, utilityType = "Electricity", utilitySupplier = "Acme Power", issueDate = Instant.parse("2025-11-01T00:00:00Z"), dueDate = Instant.parse("2025-11-15T00:00:00Z"))
+        billDao.insert(bill1)
+
+        // Associate tenants to property1
+        propertyDao.addTenantToProperty(PropertyTenantCrossRef(propertyId = 1, tenantId = 1))
+        propertyDao.addTenantToProperty(PropertyTenantCrossRef(propertyId = 1, tenantId = 2))
+
+        // Associate bill1 to property1
+        propertyDao.addBillToProperty(PropertyBillCrossRef(propertyId = 1, billId = 1))
+
+        // Associate tenants to the bill (with shares)
+        billDao.addTenantToBill(BillTenantCrossRef(tenantId = 1, billId = 1, share = 60.0, datePaid = null))
+        billDao.addTenantToBill(BillTenantCrossRef(tenantId = 2, billId = 1, share = 60.0, datePaid = null))
+    }
+}
