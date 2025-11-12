@@ -2,9 +2,12 @@ package com.example.team07application.properties
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,12 +20,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.team07application.AppDatabase
+import com.example.team07application.ScreenID
 import com.example.team07application.relational.property.PropertyWithTenants
 
 @Composable
-fun PropertiesScreen(innerPadding: PaddingValues) {
+fun PropertiesScreen(
+    innerPadding: PaddingValues,
+    onTopBarChange: (String, Boolean, (() -> Unit)?) -> Unit,
+    onBackToScreen: (ScreenID, String) -> Unit
+) {
     val context = LocalContext.current
     var propertiesWithTenants by remember { mutableStateOf<List<PropertyWithTenants>>(emptyList()) }
+    var selectedProperty by remember { mutableStateOf<PropertyWithTenants?>(null) }
 
     // This is an example of calling the DAO to access the database.
     // We will replace this with a ViewModel later.
@@ -38,6 +47,31 @@ fun PropertiesScreen(innerPadding: PaddingValues) {
         propertiesWithTenants = list
     }
 
+    if (selectedProperty != null) {
+        PropertyScreen(
+            innerPadding = innerPadding,
+            onTopBarChange = onTopBarChange,
+            property = selectedProperty!!,
+            onBack = {
+                selectedProperty = null
+                onBackToScreen(ScreenID.PROPERTIES, "Properties")
+            }
+        )
+    } else {
+        PropertiesList(
+            propertiesWithTenants = propertiesWithTenants,
+            onPropertyClick = { selectedProperty = it },
+            innerPadding = innerPadding
+        )
+    }
+}
+
+@Composable
+fun PropertiesList(
+    propertiesWithTenants: List<PropertyWithTenants>,
+    onPropertyClick: (PropertyWithTenants) -> Unit,
+    innerPadding: PaddingValues
+) {
     LazyColumn(modifier = Modifier.padding(innerPadding)) {
         if (propertiesWithTenants.isEmpty()) {
             item {
@@ -45,19 +79,30 @@ fun PropertiesScreen(innerPadding: PaddingValues) {
             }
         } else {
             items(propertiesWithTenants) { pwt ->
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(text = pwt.property.address)
+                Button(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp,10.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    onClick = { onPropertyClick(pwt) },
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(text = pwt.property.address)
 
-                    if (pwt.tenants.isEmpty()) {
-                        Text(text = "No tenants", modifier = Modifier.padding(top = 4.dp))
-                    } else {
-                        // list tenant names under the property
-                        pwt.tenants.forEach { tenant ->
-                            Text(text = "- ${tenant.name}", modifier = Modifier.padding(start = 8.dp, top = 2.dp))
+                        if (pwt.tenants.isEmpty()) {
+                            Text(text = "No tenants", modifier = Modifier.padding(top = 4.dp))
+                        } else {
+                            // list tenant names under the property
+                            pwt.tenants.forEach { tenant ->
+                                Text(
+                                    text = "- ${tenant.name}",
+                                    modifier = Modifier.padding(start = 8.dp, top = 2.dp)
+                                )
+                            }
                         }
                     }
                 }
-
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
             }
         }

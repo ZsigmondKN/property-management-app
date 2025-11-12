@@ -6,12 +6,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.HolidayVillage
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -93,14 +95,30 @@ fun NavigationComponents(
 fun NavigationScaffold() {
     var selectedScreenID by remember { mutableStateOf(ScreenID.PROPERTIES) }
     var title by remember { mutableStateOf("Properties") }
+    var showBackButton by remember { mutableStateOf(false) }
+    var onBackPressed: (() -> Unit)? by remember { mutableStateOf(null) }
     fun updateSelectedID(id: ScreenID, newTitle: String) {
         selectedScreenID = id
         title = newTitle
+        showBackButton = false
+        onBackPressed = null
+    }
+    fun updateTopBar(newTitle: String, showBack: Boolean, backHandler: (() -> Unit)?) {
+        title = newTitle
+        showBackButton = showBack
+        onBackPressed = backHandler
     }
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(title) },
+                navigationIcon = {
+                    if (showBackButton) {
+                        IconButton(onClick = { onBackPressed?.invoke() }) {
+                            Icon(Icons.Filled.ArrowBackIosNew, contentDescription = "Back")
+                        }
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer
                 )
@@ -115,7 +133,11 @@ fun NavigationScaffold() {
         modifier = Modifier.fillMaxSize(),
     ) { innerPadding ->
         when (selectedScreenID) {
-            ScreenID.PROPERTIES -> PropertiesScreen(innerPadding)
+            ScreenID.PROPERTIES -> PropertiesScreen(
+                innerPadding = innerPadding,
+                onTopBarChange = ::updateTopBar,
+                onBackToScreen = ::updateSelectedID,
+            )
             ScreenID.BILLS -> BillsScreen(innerPadding)
         }
     }
