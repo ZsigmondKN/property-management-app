@@ -40,24 +40,21 @@ import com.example.team07application.relational.property.PropertyWithTenants
 
 @Composable
 fun PropertyScreen(
-    innerPadding: PaddingValues,
-    onTopBarChange: (String, Boolean, (() -> Unit)?) -> Unit,
     property: PropertyWithTenants,
-    onBack: () -> Unit) {
-    onTopBarChange(property.property.address, true, onBack)
+    modifier: Modifier = Modifier
+) {
     Column(
-        modifier = Modifier
-            .padding(innerPadding)
+        modifier = modifier
             .fillMaxSize()
             .background(color = MaterialTheme.colorScheme.background)
     ) {
-        PropertyDetails()
+        PropertyDetails(property)
         ButtonOptions()
     }
 }
 
 @Composable
-fun PropertyDetails() {
+fun PropertyDetails(property: PropertyWithTenants) {
     Column(
         modifier = Modifier
             .padding(20.dp)
@@ -67,19 +64,18 @@ fun PropertyDetails() {
             modifier = Modifier
                 .height(160.dp)
         ) {
-            PropertyAddress(modifier = Modifier.weight(0.4f))
+            PropertyAddress(address = property.property.address, modifier = Modifier.weight(0.4f))
             PropertyPicture(modifier = Modifier.weight(0.6f))
         }
     }
 }
 
 @Composable
-fun PropertyAddress(modifier: Modifier = Modifier) {
+fun PropertyAddress(address: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.fillMaxHeight(),
     ) {
-        Text("Sheffield", fontSize = 22.sp, color = MaterialTheme.colorScheme.onBackground)
-        Text("S10 5RR", fontSize = 22.sp, color = MaterialTheme.colorScheme.onBackground)
+        Text(address, fontSize = 22.sp, color = MaterialTheme.colorScheme.onBackground)
         Spacer(modifier = Modifier.height(5.dp))
         Button(
             onClick = { /* Handle click */ },

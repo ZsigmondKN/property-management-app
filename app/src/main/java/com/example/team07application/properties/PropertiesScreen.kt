@@ -20,18 +20,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.team07application.AppDatabase
-import com.example.team07application.ScreenID
+import com.example.team07application.LocalNavigator
 import com.example.team07application.relational.property.PropertyWithTenants
 
 @Composable
-fun PropertiesScreen(
-    innerPadding: PaddingValues,
-    onTopBarChange: (String, Boolean, (() -> Unit)?) -> Unit,
-    onBackToScreen: (ScreenID, String) -> Unit
-) {
+fun PropertiesScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val navigator = LocalNavigator.current
     var propertiesWithTenants by remember { mutableStateOf<List<PropertyWithTenants>>(emptyList()) }
-    var selectedProperty by remember { mutableStateOf<PropertyWithTenants?>(null) }
 
     // This is an example of calling the DAO to access the database.
     // We will replace this with a ViewModel later.
@@ -47,32 +43,25 @@ fun PropertiesScreen(
         propertiesWithTenants = list
     }
 
-    if (selectedProperty != null) {
-        PropertyScreen(
-            innerPadding = innerPadding,
-            onTopBarChange = onTopBarChange,
-            property = selectedProperty!!,
-            onBack = {
-                selectedProperty = null
-                onBackToScreen(ScreenID.PROPERTIES, "Properties")
+    PropertiesList(
+        propertiesWithTenants = propertiesWithTenants,
+        onPropertyClick = {
+            navigator.to(it.property.address) {
+                padding -> PropertyScreen(property = it, modifier = Modifier.padding(padding))
             }
-        )
-    } else {
-        PropertiesList(
-            propertiesWithTenants = propertiesWithTenants,
-            onPropertyClick = { selectedProperty = it },
-            innerPadding = innerPadding
-        )
-    }
+        },
+        modifier = modifier
+    )
+
 }
 
 @Composable
 fun PropertiesList(
     propertiesWithTenants: List<PropertyWithTenants>,
     onPropertyClick: (PropertyWithTenants) -> Unit,
-    innerPadding: PaddingValues
+    modifier: Modifier = Modifier
 ) {
-    LazyColumn(modifier = Modifier.padding(innerPadding)) {
+    LazyColumn(modifier = modifier) {
         if (propertiesWithTenants.isEmpty()) {
             item {
                 Text(text = "No properties found", modifier = Modifier.padding(16.dp))

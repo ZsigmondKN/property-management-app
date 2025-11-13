@@ -2,15 +2,17 @@ package com.example.team07application
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.HolidayVillage
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.HolidayVillage
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -22,23 +24,28 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.team07application.bills.BillsScreen
 import com.example.team07application.properties.PropertiesScreen
 import com.example.team07application.ui.theme.Team07ApplicationTheme
+import com.example.team07application.utils.Navigator
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+            val navigator = remember { Navigator() }
             Team07ApplicationTheme {
-                NavigationScaffold()
+                // This acts similarly to React Context and Providers,
+                // it makes the navigator a singleton accessible by all descendants
+                CompositionLocalProvider(LocalNavigator provides navigator) {
+                    NavigationScaffold()
+                }
             }
         }
     }
@@ -57,8 +64,8 @@ data class NavigationComponent(
 
 ) {
     @Composable
-    fun iconStyled(selectedScreenID: ScreenID) {
-        if (selectedScreenID == screenID)
+    fun iconStyled(selected: Boolean) {
+        if (selected)
             Icon(iconFilled, contentDescription = title)
         else
             Icon(iconOutline, contentDescription = title)
@@ -67,54 +74,66 @@ data class NavigationComponent(
 }
 
 val navigationList = listOf(
-    NavigationComponent("Properties", Icons.Filled.HolidayVillage, Icons.Outlined.Home, ScreenID.PROPERTIES),
+    NavigationComponent("Properties", Icons.Filled.HolidayVillage, Icons.Outlined.HolidayVillage, ScreenID.PROPERTIES),
     NavigationComponent("Bills", Icons.Filled.Description, Icons.Outlined.Description, ScreenID.BILLS)
 )
 
 
 @Composable
 fun NavigationComponents(
-    selectedScreenID: ScreenID,
-    updateSelected: (screenID: ScreenID, newTitle: String) -> Unit
+    navigator: Navigator
 ) {
     NavigationBar {
         navigationList.forEach { navigation ->
+            // Check the whole stack so that sub-pages do not cause the primary navigation
+            // to become unselected
+            val isSelected = navigator.routeStack.any { it.title == navigation.title }
+
             NavigationBarItem(
-                label = { Text(navigation.title) },
-                icon = { navigation.iconStyled(selectedScreenID) },
-                selected = (selectedScreenID == navigation.screenID),
-                onClick = { updateSelected(navigation.screenID, navigation.title) }
+                selected = isSelected,
+                onClick = {
+                    when (navigation.screenID) {
+                        ScreenID.PROPERTIES -> navigator.clearTo("Properties") {
+                            padding -> PropertiesScreen(modifier = Modifier.padding(padding))
+                        }
+                        ScreenID.BILLS -> navigator.clearTo("Bills") {
+                            padding -> BillsScreen(innerPadding = padding)
+                        }
+                    }
+                },
+                icon = { navigation.iconStyled(isSelected) },
+                label = { Text(navigation.title) }
             )
         }
-
     }
+}
+
+val LocalNavigator = staticCompositionLocalOf<Navigator> {
+    error("Navigator not found")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NavigationScaffold() {
-    var selectedScreenID by remember { mutableStateOf(ScreenID.PROPERTIES) }
-    var title by remember { mutableStateOf("Properties") }
-    var showBackButton by remember { mutableStateOf(false) }
-    var onBackPressed: (() -> Unit)? by remember { mutableStateOf(null) }
-    fun updateSelectedID(id: ScreenID, newTitle: String) {
-        selectedScreenID = id
-        title = newTitle
-        showBackButton = false
-        onBackPressed = null
+    val navigator = LocalNavigator.current
+
+    // Initialise navigator by going to the main properties page
+    if (navigator.current == null) {
+        navigator.to("Properties") { padding -> PropertiesScreen(modifier = Modifier.padding(padding)) }
     }
-    fun updateTopBar(newTitle: String, showBack: Boolean, backHandler: (() -> Unit)?) {
-        title = newTitle
-        showBackButton = showBack
-        onBackPressed = backHandler
+
+    // This will catch android swipe gestures
+    BackHandler(enabled = navigator.routeStack.size > 1) {
+        navigator.pop()
     }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(title) },
+                title = { Text(navigator.current?.title ?: "") },
                 navigationIcon = {
-                    if (showBackButton) {
-                        IconButton(onClick = { onBackPressed?.invoke() }) {
+                    if (navigator.routeStack.size > 1) {
+                        IconButton(onClick = { navigator.pop() }) {
                             Icon(Icons.Filled.ArrowBackIosNew, contentDescription = "Back")
                         }
                     }
@@ -125,20 +144,10 @@ fun NavigationScaffold() {
             )
         },
         bottomBar = {
-            NavigationComponents(
-                selectedScreenID,
-                updateSelected = ::updateSelectedID
-            )
+            NavigationComponents(navigator)
         },
         modifier = Modifier.fillMaxSize(),
     ) { innerPadding ->
-        when (selectedScreenID) {
-            ScreenID.PROPERTIES -> PropertiesScreen(
-                innerPadding = innerPadding,
-                onTopBarChange = ::updateTopBar,
-                onBackToScreen = ::updateSelectedID,
-            )
-            ScreenID.BILLS -> BillsScreen(innerPadding)
-        }
+        navigator.current?.content?.invoke(innerPadding)
     }
 }
