@@ -1,5 +1,6 @@
 package com.example.team07application
 
+import android.location.LocationManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -29,16 +30,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import com.example.team07application.bills.BillsScreen
 import com.example.team07application.properties.PropertiesScreen
 import com.example.team07application.ui.theme.Team07ApplicationTheme
 import com.example.team07application.utils.Navigator
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.core.app.ActivityCompat
+import com.example.team07application.location.GeoLocationService
 
 class MainActivity : ComponentActivity() {
+    var geoLocationService: GeoLocationService? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (!hasPermission()) {
+            requestFineLocationPermission()
+        }
         setContent {
+            val context = LocalContext.current
+            val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+
             val navigator = remember { Navigator() }
             Team07ApplicationTheme {
                 // This acts similarly to React Context and Providers,
@@ -49,6 +63,31 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        geoLocationService?.start()
+    }
+    override fun onPause() {
+        super.onPause()
+        geoLocationService?.stop()
+    }
+    private val GPS_LOCATION_PERMISSION_REQUEST = 1
+    private fun requestFineLocationPermission() {
+        ActivityCompat.requestPermissions(this,
+            arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION,
+                android.Manifest.permission.ACCESS_COARSE_LOCATION),
+            GPS_LOCATION_PERMISSION_REQUEST
+        )
+    }
+
+    private fun hasPermission(): Boolean {
+        return PackageManager.PERMISSION_GRANTED ==
+                ActivityCompat.checkSelfPermission(
+                    applicationContext, android.Manifest.permission.ACCESS_FINE_LOCATION)
+    }
+
+
 }
 
 enum class ScreenID {
