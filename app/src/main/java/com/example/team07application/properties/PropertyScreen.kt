@@ -64,18 +64,18 @@ fun PropertyDetails(property: PropertyWithTenants) {
             modifier = Modifier
                 .height(160.dp)
         ) {
-            PropertyAddress(address = property.property.address, modifier = Modifier.weight(0.4f))
+            PropertyAddress(postcode = property.property.postcode, modifier = Modifier.weight(0.4f))
             PropertyPicture(modifier = Modifier.weight(0.6f))
         }
     }
 }
 
 @Composable
-fun PropertyAddress(address: String, modifier: Modifier = Modifier) {
+fun PropertyAddress(postcode: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.fillMaxHeight(),
     ) {
-        Text(address, fontSize = 22.sp, color = MaterialTheme.colorScheme.onBackground)
+        Text(postcode, fontSize = 22.sp, color = MaterialTheme.colorScheme.onBackground)
         Spacer(modifier = Modifier.height(5.dp))
         Button(
             onClick = { /* Handle click */ },

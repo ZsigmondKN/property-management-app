@@ -8,6 +8,7 @@ data class Property (
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
     val address: String,
+    val postcode: String,
     val accessInstructions: String,
     val imagePath: String,
     val longitude: Double?, // Make these optional for now
