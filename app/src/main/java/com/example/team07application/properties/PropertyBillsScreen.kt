@@ -1,5 +1,6 @@
 package com.example.team07application.properties
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -133,7 +134,6 @@ fun PropertyBillsScreen(
                             "internet" -> Icons.Default.Wifi
                             else -> Icons.Default.WindPower
                         },
-                        statusLabel = "Upcoming",
                         onClick = {}
                     )
                 }
@@ -173,11 +173,11 @@ fun PropertyBillsScreen(
 
 }
 
+@SuppressLint("DefaultLocale")
 @Composable
 fun BillCard(
     bill: Bill,
     icon: ImageVector,
-    statusLabel: String,
     onClick: () -> Unit
 ) {
     val cardColour = Color.White
