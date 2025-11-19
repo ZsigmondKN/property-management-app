@@ -34,8 +34,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.team07application.LocalNavigator
 
 import com.example.team07application.R
+import com.example.team07application.relational.property.PropertyWithBills
 import com.example.team07application.relational.property.PropertyWithTenants
 
 @Composable
@@ -43,13 +45,26 @@ fun PropertyScreen(
     property: PropertyWithTenants,
     modifier: Modifier = Modifier
 ) {
+    val navigator = LocalNavigator.current
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(color = MaterialTheme.colorScheme.background)
     ) {
         PropertyDetails(property)
-        ButtonOptions()
+        ButtonOptions(
+            onViewTenants = {},
+            onEmailTenants = {},
+            onViewUtilities = {},
+            onViewPropertyBills = {
+                navigator.to("Bills - ${property.property.address}") { padding ->
+                    PropertyBillsScreen(
+                        propertyId = property.property.id,
+                        modifier = Modifier.padding(padding)
+                    )
+                }
+            }
+        )
     }
 }
 
@@ -137,7 +152,12 @@ fun PropertyPicture(modifier: Modifier = Modifier) {
 //}
 
 @Composable
-fun ButtonOptions() {
+fun ButtonOptions(
+    onViewTenants: () -> Unit,
+    onEmailTenants: () -> Unit,
+    onViewUtilities: () -> Unit,
+    onViewPropertyBills: () -> Unit
+) {
     Column(
         modifier = Modifier
             .background(MaterialTheme.colorScheme.secondaryContainer)
@@ -153,12 +173,14 @@ fun ButtonOptions() {
             ButtonOption(
                 text = "View Tenants",
                 modifier = Modifier.weight(1f),
-                icon = Icons.Filled.Person
+                icon = Icons.Filled.Person,
+                onClick = onViewTenants
             )
             ButtonOption(
                 text = "Email Tenants",
                 modifier = Modifier.weight(1f),
-                icon = Icons.Filled.MailOutline
+                icon = Icons.Filled.MailOutline,
+                onClick = onEmailTenants
             )
         }
 
@@ -170,21 +192,23 @@ fun ButtonOptions() {
             ButtonOption(
                 text = "View Utilities",
                 modifier = Modifier.weight(1f),
-                icon = Icons.Filled.Build
+                icon = Icons.Filled.Build,
+                onClick = onViewUtilities
             )
             ButtonOption(
                 text = "View Bills",
                 modifier = Modifier.weight(1f),
-                icon = Icons.Filled.AccountBox
+                icon = Icons.Filled.AccountBox,
+                onClick = onViewPropertyBills
             )
         }
     }
 }
 
 @Composable
-fun ButtonOption(text: String, modifier: Modifier = Modifier, icon: ImageVector) {
+fun ButtonOption(text: String, modifier: Modifier = Modifier, icon: ImageVector, onClick: () -> Unit) {
     Button(
-        onClick = { /* TODO */ },
+        onClick = onClick,
         modifier = modifier.fillMaxSize(),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.onSecondaryContainer
