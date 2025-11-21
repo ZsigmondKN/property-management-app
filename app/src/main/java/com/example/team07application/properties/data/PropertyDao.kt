@@ -6,9 +6,10 @@ import androidx.room.Query
 import androidx.room.Transaction
 import com.example.team07application.relational.property.PropertyWithBills
 import com.example.team07application.relational.property.PropertyWithTenants
-import com.example.team07application.relational.property.PropertyWithTenantsAndBills
+import com.example.team07application.relational.property.PropertyWithTenantsBillsAndSuppliers
 import com.example.team07application.relational.property.PropertyTenantCrossRef
 import com.example.team07application.relational.property.PropertyBillCrossRef
+import com.example.team07application.relational.property.PropertyUtilitySupplierCrossRef
 
 @Dao
 interface PropertyDao {
@@ -20,6 +21,9 @@ interface PropertyDao {
 
     @Insert
     suspend fun addBillToProperty(crossRef: PropertyBillCrossRef)
+
+    @Insert
+    suspend fun addUtilitySupplierToProperty(crossRef: PropertyUtilitySupplierCrossRef)
 
     @Query("SELECT * FROM properties")
     suspend fun getAllProperties(): List<Property>
@@ -37,5 +41,5 @@ interface PropertyDao {
 
     @Transaction
     @Query("SELECT * FROM properties WHERE id = :id")
-    suspend fun getPropertyWithTenantsAndBills(id: Long): PropertyWithTenantsAndBills?
+    suspend fun getPropertyWithTenantsBillsAndSuppliers(id: Long): PropertyWithTenantsBillsAndSuppliers?
 }

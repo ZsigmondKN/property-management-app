@@ -6,9 +6,11 @@ import androidx.room.Relation
 import com.example.team07application.bills.data.Bill
 import com.example.team07application.properties.data.Property
 import com.example.team07application.tenant.data.Tenant
+import com.example.team07application.utilitysuppliers.data.UtilitySupplier
 
-data class PropertyWithTenantsAndBills(
+data class PropertyWithTenantsBillsAndSuppliers(
     @Embedded val property: Property,
+
     @Relation(
         parentColumn = "id",
         entityColumn = "id",
@@ -28,5 +30,16 @@ data class PropertyWithTenantsAndBills(
             entityColumn = "billId"
         )
     )
-    val bills: List<Bill>
+    val bills: List<Bill>,
+
+    @Relation(
+        parentColumn = "id",
+        entityColumn = "id",
+        associateBy = Junction(
+            value = PropertyUtilitySupplierCrossRef::class,
+            parentColumn = "propertyId",
+            entityColumn = "utilitySupplierId"
+        )
+    )
+    val utilitySuppliers: List<UtilitySupplier>
 )
