@@ -11,6 +11,7 @@ data class Property (
     val postcode: String,
     val accessInstructions: String,
     val imagePath: String,
+    val directionsToProperty: String?, // The requirement is for this to be optional
     val longitude: Double?, // Make these optional for now
     val latitude: Double?
 )

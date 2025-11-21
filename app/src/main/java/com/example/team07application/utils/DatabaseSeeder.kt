@@ -31,8 +31,8 @@ class DatabaseSeeder {
         tenantDao.insert(tenant3)
 
         // Add properties
-        val property1 = Property(id = 1, address = "123 Fake St", postcode = "S3 4NA", accessInstructions = "Key under mat", imagePath = "/path/to/image1.jpg", latitude = null, longitude = null)
-        val property2 = Property(id = 2, address = "456 Fake St", postcode = "S1 5BC", accessInstructions = "Key under mat", imagePath = "/path/to/image2.jpg", latitude = null, longitude = null)
+        val property1 = Property(id = 1, address = "123 Fake St", postcode = "S3 4NA", accessInstructions = "Key under mat", imagePath = "/path/to/image1.jpg", directionsToProperty = "The property is located at the turn in the road with a slight elevation and a low stone wall.\n\nCommunal parking available.", latitude = null, longitude = null)
+        val property2 = Property(id = 2, address = "456 Fake St", postcode = "S1 5BC", accessInstructions = "Key under mat", imagePath = "/path/to/image2.jpg", directionsToProperty = "The property is a the end of the road and the main entrance is at the back.\n\nPrivate parking available.", latitude = null, longitude = null)
 
         propertyDao.insert(property1)
         propertyDao.insert(property2)
@@ -44,6 +44,7 @@ class DatabaseSeeder {
         // Create a bill for property1 using the supplier's id
         val bill1 = Bill(id = 1, propertyId = 1, amount = 120.0, utilitySupplierId = 1, issueDate = Instant.parse("2025-11-01T00:00:00Z"), dueDate = Instant.parse("2025-11-15T00:00:00Z"))
         billDao.insert(bill1)
+        billDao.insert(bill2)
 
         // Add supplier to property1
         propertyDao.addUtilitySupplierToProperty(PropertyUtilitySupplierCrossRef(propertyId = 1, utilitySupplierId = 1))
@@ -52,8 +53,10 @@ class DatabaseSeeder {
         propertyDao.addTenantToProperty(PropertyTenantCrossRef(propertyId = 1, tenantId = 1))
         propertyDao.addTenantToProperty(PropertyTenantCrossRef(propertyId = 1, tenantId = 2))
 
-        // Associate bill1 to property1
+        // Associate bills to property1
         propertyDao.addBillToProperty(PropertyBillCrossRef(propertyId = 1, billId = 1))
+        propertyDao.addBillToProperty(PropertyBillCrossRef(propertyId = 1, billId = 2))
+
 
         // Associate tenants to the bill (with shares)
         billDao.addTenantToBill(BillTenantCrossRef(tenantId = 1, billId = 1, share = 60.0, datePaid = null, isPaid = false))
