@@ -17,5 +17,14 @@ data class BillWithTenants(
             entityColumn = "tenantId"
         )
     )
-    val tenants: List<Tenant>
-)
+    val tenants: List<Tenant>,
+    @Relation(
+        parentColumn = "id",
+        entityColumn = "billId"
+    )
+    val tenantShares: List<BillTenantCrossRef>
+) {
+    // Helper property to check if all tenant shares are paid without making additional DAO calls
+    val isPaid: Boolean
+        get() = tenantShares.isNotEmpty() && tenantShares.all { it.isPaid }
+}

@@ -27,5 +27,6 @@ data class BillTenantCrossRef(
     val tenantId: Long,
     val billId: Long,
     val share: Double,
+    val isPaid: Boolean,
     @ColumnInfo(name = "date_paid") val datePaid: Instant?
 )

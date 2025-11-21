@@ -24,4 +24,30 @@ interface BillDao {
     @Transaction
     @Query("SELECT * FROM bills WHERE id = :id")
     suspend fun getBillWithTenants(id: Long): BillWithTenants?
+
+    @Query("SELECT * FROM bills WHERE propertyId = :propertyId")
+    suspend fun getPropertyBills(propertyId: Long): List<Bill>
+
+    @Transaction
+    @Query("SELECT * FROM bills WHERE propertyId = :propertyId")
+    suspend fun getPropertyBillsWithTenants(propertyId: Long): List<BillWithTenants>
+
+    @Query("""
+        WITH tenant_bills AS (
+            SELECT isPaid FROM tenant_bill_cross_ref
+            WHERE billId = :id
+        )
+        SELECT CASE 
+            -- If there are any shares that are unpaid, 
+            -- we consider the entire bill as unpaid
+            WHEN EXISTS (
+                SELECT 1
+                FROM tenant_bills
+                WHERE isPaid = 0
+            )
+            THEN 0
+            ELSE 1
+        END AS result;
+    """)
+    suspend fun isBillPaid(id: Long): Boolean
 }
