@@ -1,6 +1,7 @@
 package com.example.team07application
 
 import android.content.Context
+import android.util.Log
 import androidx.room.Database
 import androidx.room.TypeConverters
 import androidx.room.Room
@@ -21,7 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-@Database(entities = [Tenant::class, Property::class, Bill::class, PropertyTenantCrossRef::class, PropertyBillCrossRef::class, BillTenantCrossRef::class], version = 2, exportSchema = false)
+@Database(entities = [Tenant::class, Property::class, Bill::class, PropertyTenantCrossRef::class, PropertyBillCrossRef::class, BillTenantCrossRef::class], version = 3, exportSchema = false)
 @TypeConverters(DateConverters::class)
 abstract class AppDatabase : RoomDatabase() {
 
@@ -41,17 +42,36 @@ abstract class AppDatabase : RoomDatabase() {
                     "app_database"
                 )
                 .fallbackToDestructiveMigration()
-                .addCallback(object : RoomDatabase.Callback() {
+                .addCallback(object : Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)
-                        INSTANCE?.let {
+                    }
+
+                    // Manually check if the database is empty after a migration and seed it
+                    override fun onOpen(db: SupportSQLiteDatabase) {
+                        super.onOpen(db)
+
+                        val cursor = db.query("SELECT COUNT(*) FROM properties")
+                        cursor.moveToFirst()
+                        val count = cursor.getInt(0)
+                        cursor.close()
+
+                        if (count == 0) {
                             CoroutineScope(Dispatchers.IO).launch {
-                                DatabaseSeeder().seed(it)
+                                try {
+                                    INSTANCE?.let { database ->
+                                        DatabaseSeeder().seed(database)
+                                    } ?: Log.e("AppDatabase", "INSTANCE is null, cannot seed database")
+                                } catch (e: Exception) {
+                                    Log.e("AppDatabase", "Error seeding database", e)
+                                }
                             }
                         }
                     }
                 })
                 .build()
+
+                // Set INSTANCE before any database operations
                 INSTANCE = instance
                 instance
             }
