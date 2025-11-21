@@ -25,6 +25,13 @@ interface BillDao {
     @Query("SELECT * FROM bills WHERE id = :id")
     suspend fun getBillWithTenants(id: Long): BillWithTenants?
 
+    @Query("SELECT * FROM bills WHERE propertyId = :propertyId")
+    suspend fun getPropertyBills(propertyId: Long): List<Bill>
+
+    @Transaction
+    @Query("SELECT * FROM bills WHERE propertyId = :propertyId")
+    suspend fun getPropertyBillsWithTenants(propertyId: Long): List<BillWithTenants>
+
     @Query("""
         WITH tenant_bills AS (
             SELECT isPaid FROM tenant_bill_cross_ref
