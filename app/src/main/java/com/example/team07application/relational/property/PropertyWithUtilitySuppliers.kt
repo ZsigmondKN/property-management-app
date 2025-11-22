@@ -4,7 +4,7 @@ import androidx.room.Embedded
 import androidx.room.Junction
 import androidx.room.Relation
 import com.example.team07application.properties.data.Property
-import com.example.team07application.tenant.data.Tenant
+import com.example.team07application.utilitysuppliers.data.UtilitySupplier
 
 data class PropertyWithUtilitySuppliers(
     @Embedded val property: Property,
@@ -17,5 +17,5 @@ data class PropertyWithUtilitySuppliers(
             entityColumn = "utilitySupplierId"
         )
     )
-    val tenants: List<Tenant>
+    val utilitySuppliers: List<UtilitySupplier>
 )
