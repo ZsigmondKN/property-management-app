@@ -54,8 +54,7 @@ class DatabaseSeeder {
 
         // Associate bill1 to property1
         propertyDao.addBillToProperty(PropertyBillCrossRef(propertyId = 1, billId = 1))
-
-
+        
         // Associate tenants to the bill (with shares)
         billDao.addTenantToBill(BillTenantCrossRef(tenantId = 1, billId = 1, share = 60.0, datePaid = null, isPaid = false))
         billDao.addTenantToBill(BillTenantCrossRef(tenantId = 2, billId = 1, share = 60.0, datePaid = null, isPaid = false))
