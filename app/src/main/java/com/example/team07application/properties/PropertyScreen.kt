@@ -48,8 +48,8 @@ import androidx.lifecycle.viewModelScope
 
 import com.example.team07application.R
 import com.example.team07application.properties.data.PropertyDao
-import com.example.team07application.relational.property.PropertyWithBills
 import com.example.team07application.relational.property.PropertyWithTenants
+import com.example.team07application.relational.property.PropertyWithTenantsBillsAndSuppliers
 import kotlinx.coroutines.launch
 
 enum class BottomSheetType {
@@ -69,19 +69,18 @@ class PropertyViewModel(
     private val dao: PropertyDao,
     private val propertyId: Long
 ) : ViewModel() {
-    var bills by mutableStateOf<PropertyWithBills?>(null)
+    var propertyDetails  by mutableStateOf<PropertyWithTenantsBillsAndSuppliers?>(null)
         private set
     var bottomSheetType by mutableStateOf(BottomSheetType.NONE)
         private set
 
     init {
-        loadBills()
+        loadPropertyDetails()
     }
 
-    private fun loadBills() {
+    private fun loadPropertyDetails() {
         viewModelScope.launch {
-            // TODO I'm overfitting here
-            bills = dao.getPropertyWithBills(propertyId)
+            propertyDetails  = dao.getPropertyWithTenantsBillsAndSuppliers(propertyId)
         }
     }
 
@@ -100,7 +99,7 @@ fun PropertyScreen(
     modifier: Modifier = Modifier,
 ) {
     val bottomSheetType = propertyViewModel.bottomSheetType
-    val bills = propertyViewModel.bills?.bills ?: emptyList()
+    val utilitySuppliers = propertyViewModel.propertyDetails ?.utilitySuppliers ?: emptyList()
     val propertyButtons = listOf(
         PropertyButton("View Tenants", Icons.Filled.Person) { propertyViewModel.showBottomSheetType(BottomSheetType.TENANTS) },
         PropertyButton("Email Tenants", Icons.Filled.MailOutline) { /* TODO */ },
@@ -136,8 +135,8 @@ fun PropertyScreen(
         BottomSheetType.UTILITIES ->
             BottomSheetPopup(
                 popupTitle = "Utilities of this property",
-                popupDescription = bills.joinToString(separator = "\n") { bill ->
-                    "${bill.utilityType}: \n - Supplier: ${bill.utilitySupplier}" },
+                popupDescription = utilitySuppliers.joinToString(separator = "\n") { suppliers ->
+                    "${suppliers.utilityType}: \n - Supplier: ${suppliers.name}" },
                 onClose = propertyViewModel::hideBottomSheet
             )
 

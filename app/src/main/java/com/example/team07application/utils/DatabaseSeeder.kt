@@ -44,7 +44,6 @@ class DatabaseSeeder {
         // Create a bill for property1 using the supplier's id
         val bill1 = Bill(id = 1, propertyId = 1, amount = 120.0, utilitySupplierId = 1, issueDate = Instant.parse("2025-11-01T00:00:00Z"), dueDate = Instant.parse("2025-11-15T00:00:00Z"))
         billDao.insert(bill1)
-        billDao.insert(bill2)
 
         // Add supplier to property1
         propertyDao.addUtilitySupplierToProperty(PropertyUtilitySupplierCrossRef(propertyId = 1, utilitySupplierId = 1))
