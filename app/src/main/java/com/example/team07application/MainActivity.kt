@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val context = LocalContext.current
+            val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
             val navigator = remember { Navigator() }
 
