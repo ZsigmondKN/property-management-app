@@ -40,24 +40,31 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.core.app.ActivityCompat
 import com.example.team07application.location.GeoLocationService
+import com.example.team07application.location.LocationViewModel
 
 class MainActivity : ComponentActivity() {
-    var geoLocationService: GeoLocationService? = null
+    private var geoLocationService: GeoLocationService? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (!hasPermission()) {
             requestFineLocationPermission()
         }
+        val locationViewModel = LocationViewModel()
+        var geoLocationService = GeoLocationService(this, locationViewModel)
+
         setContent {
             val context = LocalContext.current
-            val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
             val navigator = remember { Navigator() }
+
             Team07ApplicationTheme {
                 // This acts similarly to React Context and Providers,
                 // it makes the navigator a singleton accessible by all descendants
-                CompositionLocalProvider(LocalNavigator provides navigator) {
+                CompositionLocalProvider(
+                    LocalNavigator provides navigator,
+                    LocalLocationViewModel provides locationViewModel
+                    ) {
                     NavigationScaffold()
                 }
             }
@@ -149,6 +156,10 @@ fun NavigationComponents(
 
 val LocalNavigator = staticCompositionLocalOf<Navigator> {
     error("Navigator not found")
+}
+
+val LocalLocationViewModel = staticCompositionLocalOf<LocationViewModel> {
+    error("LocationViewModel not provided")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
