@@ -3,6 +3,7 @@ package com.example.team07application.properties
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -37,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -205,7 +208,7 @@ fun PropertyScreen(
             BottomSheetCreator(
                 propertyViewModel = propertyViewModel,
                 bottomSheetType = BottomSheetType.TENANTS,
-                sheetTitle = "Tenants of this property",
+                sheetTitle = "Tenants of this property", // TODO the scrolling with multiple elements was not nice
                 sheetContent = propertyViewModel.propertyDetails?.tenants?.map { it.name } ?: emptyList(),
                 onClose = propertyViewModel::hideBottomSheet
             )
@@ -421,45 +424,61 @@ fun BottomSheetCreator(
     sheetContent: List<String>?,
     onClose: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState()
-    val scrollState = rememberScrollState()
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true
+    )
+
     var editing by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onClose,
         sheetState = sheetState
     ) {
-        Column(
+        LazyColumn(
             modifier = Modifier
+                .fillMaxWidth()
                 .padding(20.dp)
-                .verticalScroll(scrollState)
         ) {
-            BottomSheetHeader(
-                sheetTitle = sheetTitle,
-                editing = editing,
-                onEditing = { editing = true }
-            )
+            item {
+                BottomSheetHeader(
+                    sheetTitle = sheetTitle,
+                    editing = editing,
+                    onEditing = { editing = true }
+                )
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
+            }
 
             if (sheetContent != null) {
-                BottomSheetContent(
-                    sheetType = bottomSheetType,
-                    sheetContent = sheetContent,
-                    editing = editing,
-                    onCancel = { editing = false },
-                    onSave = { updatedList ->
-                        when (bottomSheetType) {
-                            BottomSheetType.DIRECTIONS -> propertyViewModel.updateDirections(updatedList.first())
-                            BottomSheetType.TENANTS -> propertyViewModel.syncTenantNames(updatedList)
-                            BottomSheetType.UTILITIES -> propertyViewModel.syncUtilityNames(updatedList)
-                            else -> {}
+                item {
+                    BottomSheetContent(
+                        sheetType = bottomSheetType,
+                        sheetContent = sheetContent,
+                        editing = editing,
+                        onCancel = { editing = false },
+                        onSave = { updatedList ->
+                            when (bottomSheetType) {
+                                BottomSheetType.DIRECTIONS -> propertyViewModel.updateDirections(
+                                    updatedList.first()
+                                )
+
+                                BottomSheetType.TENANTS -> propertyViewModel.syncTenantNames(
+                                    updatedList
+                                )
+
+                                BottomSheetType.UTILITIES -> propertyViewModel.syncUtilityNames(
+                                    updatedList
+                                )
+
+                                else -> {}
+                            }
+                            editing = false
                         }
-                        editing = false
-                    }
-                )
+                    )
+                }
             }
         }
+
     }
 }
 
