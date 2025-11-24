@@ -11,8 +11,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.HolidayVillage
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.HolidayVillage
+import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.team07application.bills.BillsScreen
 import com.example.team07application.properties.PropertiesScreen
+import com.example.team07application.testing.TestingScreen
 import com.example.team07application.ui.theme.Team07ApplicationTheme
 import com.example.team07application.utils.Navigator
 
@@ -53,7 +56,8 @@ class MainActivity : ComponentActivity() {
 
 enum class ScreenID {
     PROPERTIES,
-    BILLS
+    BILLS,
+    TESTING
 }
 
 data class NavigationComponent(
@@ -75,7 +79,8 @@ data class NavigationComponent(
 
 val navigationList = listOf(
     NavigationComponent("Properties", Icons.Filled.HolidayVillage, Icons.Outlined.HolidayVillage, ScreenID.PROPERTIES),
-    NavigationComponent("Bills", Icons.Filled.Description, Icons.Outlined.Description, ScreenID.BILLS)
+    NavigationComponent("Bills", Icons.Filled.Description, Icons.Outlined.Description, ScreenID.BILLS),
+    NavigationComponent("Testing", Icons.Filled.Science, Icons.Outlined.Science, ScreenID.TESTING)
 )
 
 
@@ -98,6 +103,9 @@ fun NavigationComponents(
                         }
                         ScreenID.BILLS -> navigator.clearTo("Bills") {
                             padding -> BillsScreen(innerPadding = padding)
+                        }
+                        ScreenID.TESTING -> navigator.clearTo("Testing") {
+                                padding -> TestingScreen(innerPadding = padding)
                         }
                     }
                 },
