@@ -7,9 +7,13 @@ import java.security.Security
 class GeoLocationService(context: Context, viewModel: LocationViewModel) {
     var locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     var listener : GeoLocationListener? = null
+
     val locationViewModel = viewModel
     init {
         this.start()
+        if(locationViewModel.hasPermission(context)) {
+            locationViewModel.setPermission(true)
+        }
     }
 
     fun start() {
@@ -20,7 +24,7 @@ class GeoLocationService(context: Context, viewModel: LocationViewModel) {
                1000, 0.0f, listener!!)
         } catch (ex: SecurityException) {
             listener = null
-            locationViewModel.setPermissionUnavailable()
+            locationViewModel.setPermission(false)
         }
     }
 

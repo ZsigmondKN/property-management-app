@@ -41,17 +41,35 @@ import android.content.pm.PackageManager
 import androidx.core.app.ActivityCompat
 import com.example.team07application.location.GeoLocationService
 import com.example.team07application.location.LocationViewModel
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import android.content.Intent
+import android.provider.Settings
+import android.net.Uri
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 class MainActivity : ComponentActivity() {
-    private var geoLocationService: GeoLocationService? = null
+    var geoLocationService: GeoLocationService? = null
+    private var shouldShowPermissionDialog = mutableStateOf(false)
+    val locationViewModel = LocationViewModel()
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (!hasPermission()) {
-            requestFineLocationPermission()
+
+
+        geoLocationService = GeoLocationService(this, locationViewModel)
+        if (!locationViewModel.hasPermission(applicationContext)) {
+            locationViewModel.requestFineLocationPermission(this)
         }
-        val locationViewModel = LocationViewModel()
-        var geoLocationService = GeoLocationService(this, locationViewModel)
+        Log.i(this::class.simpleName, "+ Create")
+
+        if (!locationViewModel.hasPermission(this)) {
+            shouldShowPermissionDialog.value = true
+        }
 
         setContent {
             val context = LocalContext.current
@@ -66,6 +84,14 @@ class MainActivity : ComponentActivity() {
                     LocalLocationViewModel provides locationViewModel
                     ) {
                     NavigationScaffold()
+                    Log.i("PermissionDia", shouldShowPermissionDialog.value.toString())
+                    if (shouldShowPermissionDialog.value) {
+                        Log.i("PermissionDia", "EnteredIF")
+                        PermissionSettings(
+                            context = context,
+                            onDismiss = { shouldShowPermissionDialog.value = false }
+                        )
+                    }
                 }
             }
         }
@@ -73,13 +99,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        Log.i(this::class.simpleName, "Resume")
         geoLocationService?.start()
+
     }
     override fun onPause() {
         super.onPause()
+        Log.i(this::class.simpleName, "Pause")
         geoLocationService?.stop()
     }
-    private val GPS_LOCATION_PERMISSION_REQUEST = 1
+    /*private val GPS_LOCATION_PERMISSION_REQUEST = 1
     private fun requestFineLocationPermission() {
         ActivityCompat.requestPermissions(this,
             arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION,
@@ -92,7 +121,7 @@ class MainActivity : ComponentActivity() {
         return PackageManager.PERMISSION_GRANTED ==
                 ActivityCompat.checkSelfPermission(
                     applicationContext, android.Manifest.permission.ACCESS_FINE_LOCATION)
-    }
+    }*/
 
 
 }
@@ -123,6 +152,32 @@ val navigationList = listOf(
     NavigationComponent("Properties", Icons.Filled.HolidayVillage, Icons.Outlined.HolidayVillage, ScreenID.PROPERTIES),
     NavigationComponent("Bills", Icons.Filled.Description, Icons.Outlined.Description, ScreenID.BILLS)
 )
+
+@Composable
+fun PermissionSettings(context: Context, onDismiss: () -> Unit){
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Location Permission Required") },
+        text = {
+            Text("Location permission has been denied. Please enable it in app settings so the app functions as intended.")
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.fromParts("package", context.packageName, null)
+                })
+                onDismiss()
+            }) {
+                Text("Open Settings")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}
 
 
 @Composable

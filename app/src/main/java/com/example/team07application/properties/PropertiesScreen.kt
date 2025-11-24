@@ -19,10 +19,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import com.example.team07application.AppDatabase
 import com.example.team07application.LocalNavigator
 import com.example.team07application.LocalLocationViewModel
 import com.example.team07application.relational.property.PropertyWithTenants
+import android.content.Intent
+import android.provider.Settings
+import android.net.Uri
+import android.util.Log
+import androidx.compose.foundation.layout.fillMaxHeight
 
 @Composable
 fun PropertiesScreen(modifier: Modifier = Modifier) {
@@ -46,6 +54,10 @@ fun PropertiesScreen(modifier: Modifier = Modifier) {
         propertiesWithTenants = list
     }
 
+    Log.i("LOCATIONScreen", latLonMap["lat"].toString())
+    Log.i("LOCATIONScreen", latLonMap["lon"].toString())
+
+
     PropertiesList(
         propertiesWithTenants = propertiesWithTenants,
         onPropertyClick = {
@@ -55,6 +67,8 @@ fun PropertiesScreen(modifier: Modifier = Modifier) {
         },
         modifier = modifier
     )
+
+
 
 }
 
