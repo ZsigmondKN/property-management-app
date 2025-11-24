@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val context = LocalContext.current
+            val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
             val navigator = remember { Navigator() }
 
@@ -64,7 +65,7 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(
                     LocalNavigator provides navigator,
                     LocalLocationViewModel provides locationViewModel
-                ) {
+                    ) {
                     NavigationScaffold()
                 }
             }
@@ -140,10 +141,10 @@ fun NavigationComponents(
                 onClick = {
                     when (navigation.screenID) {
                         ScreenID.PROPERTIES -> navigator.clearTo("Properties") {
-                                padding -> PropertiesScreen(modifier = Modifier.padding(padding))
+                            padding -> PropertiesScreen(modifier = Modifier.padding(padding))
                         }
                         ScreenID.BILLS -> navigator.clearTo("Bills") {
-                                padding -> BillsScreen(innerPadding = padding)
+                            padding -> BillsScreen(innerPadding = padding)
                         }
                     }
                 },

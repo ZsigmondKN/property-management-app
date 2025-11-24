@@ -2,6 +2,7 @@ package com.example.team07application.location
 
 import java.util.Dictionary
 
+
 class LocationViewModel {
     var latitude: Double? = null
     var longitude: Double? = null
@@ -24,4 +25,3 @@ class LocationViewModel {
         locationAvailability = false
     }
 }
-
