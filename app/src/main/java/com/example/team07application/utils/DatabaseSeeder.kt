@@ -6,7 +6,9 @@ import com.example.team07application.relational.property.PropertyTenantCrossRef
 import com.example.team07application.relational.property.PropertyBillCrossRef
 import com.example.team07application.bills.data.Bill
 import com.example.team07application.relational.bill.BillTenantCrossRef
+import com.example.team07application.relational.property.PropertyUtilitySupplierCrossRef
 import com.example.team07application.tenant.data.Tenant
+import com.example.team07application.utilitysuppliers.data.UtilitySupplier
 import java.time.Instant
 
 /**
@@ -18,6 +20,7 @@ class DatabaseSeeder {
         val propertyDao = appDatabase.propertyDao()
         val tenantDao = appDatabase.tenantDao()
         val billDao = appDatabase.billDao()
+        val utilitySupplierDao = appDatabase.utilitySupplierDao()
 
         // Add tenants
         val tenant1 = Tenant(id = 1, name="John Smith", email = "john.smith@example.com", phoneNumber = "123-456-7890")
@@ -34,9 +37,16 @@ class DatabaseSeeder {
         propertyDao.insert(property1)
         propertyDao.insert(property2)
 
-        // Create a bill for property1
-        val bill1 = Bill(id = 1, propertyId = 1, amount = 120.0, utilityType = "Electricity", utilitySupplier = "Acme Power", issueDate = Instant.parse("2025-11-01T00:00:00Z"), dueDate = Instant.parse("2025-11-15T00:00:00Z"))
+        // Add utility supplier
+        val supplier1 = UtilitySupplier(id = 1, name = "Power Company", utilityType = "Electricity")
+        utilitySupplierDao.insert(supplier1)
+
+        // Create a bill for property1 using the supplier's id
+        val bill1 = Bill(id = 1, propertyId = 1, amount = 120.0, utilitySupplierId = 1, issueDate = Instant.parse("2025-11-01T00:00:00Z"), dueDate = Instant.parse("2025-11-15T00:00:00Z"))
         billDao.insert(bill1)
+
+        // Add supplier to property1
+        propertyDao.addUtilitySupplierToProperty(PropertyUtilitySupplierCrossRef(propertyId = 1, utilitySupplierId = 1))
 
         // Associate tenants to property1
         propertyDao.addTenantToProperty(PropertyTenantCrossRef(propertyId = 1, tenantId = 1))

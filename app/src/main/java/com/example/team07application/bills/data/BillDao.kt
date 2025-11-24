@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 import com.example.team07application.relational.bill.BillTenantCrossRef
+import com.example.team07application.relational.bill.BillWithSupplier
 import com.example.team07application.relational.bill.BillWithTenants
 
 @Dao
@@ -31,6 +32,14 @@ interface BillDao {
     @Transaction
     @Query("SELECT * FROM bills WHERE propertyId = :propertyId")
     suspend fun getPropertyBillsWithTenants(propertyId: Long): List<BillWithTenants>
+
+    @Transaction
+    @Query("SELECT * FROM bills WHERE id = :id")
+    suspend fun getBillWithSupplier(id: Long): BillWithSupplier?
+
+    @Transaction
+    @Query("SELECT * FROM bills WHERE propertyId = :propertyId")
+    suspend fun getPropertyBillsWithSupplier(propertyId: Long): List<BillWithSupplier>
 
     @Query("""
         WITH tenant_bills AS (

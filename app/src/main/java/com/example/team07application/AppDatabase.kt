@@ -14,21 +14,25 @@ import com.example.team07application.properties.data.PropertyDao
 import com.example.team07application.relational.bill.BillTenantCrossRef
 import com.example.team07application.relational.property.PropertyBillCrossRef
 import com.example.team07application.relational.property.PropertyTenantCrossRef
+import com.example.team07application.relational.property.PropertyUtilitySupplierCrossRef
 import com.example.team07application.tenant.data.Tenant
 import com.example.team07application.tenant.data.TenantDao
 import com.example.team07application.utils.DatabaseSeeder
 import com.example.team07application.utils.DateConverters
+import com.example.team07application.utilitysuppliers.data.UtilitySupplier
+import com.example.team07application.utilitysuppliers.data.UtilitySupplierDao
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-@Database(entities = [Tenant::class, Property::class, Bill::class, PropertyTenantCrossRef::class, PropertyBillCrossRef::class, BillTenantCrossRef::class], version = 4, exportSchema = false)
+@Database(entities = [Tenant::class, Property::class, Bill::class, UtilitySupplier::class, PropertyTenantCrossRef::class, PropertyBillCrossRef::class, BillTenantCrossRef::class, PropertyUtilitySupplierCrossRef::class], version = 6, exportSchema = false)
 @TypeConverters(DateConverters::class)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun tenantDao(): TenantDao
     abstract fun propertyDao(): PropertyDao
     abstract fun billDao(): BillDao
+    abstract fun utilitySupplierDao(): UtilitySupplierDao
 
     companion object {
         @Volatile
