@@ -69,9 +69,6 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
-    // Maps SDK for Android
-    implementation(libs.play.services.maps)
-    implementation("com.google.maps.android:maps-compose:6.12.2")
 }
 
 secrets {
