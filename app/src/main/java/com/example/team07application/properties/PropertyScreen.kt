@@ -38,6 +38,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,24 +47,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 
 
 import com.example.team07application.R
 import com.example.team07application.properties.data.PropertyDao
+import com.example.team07application.relational.property.PropertyTenantCrossRef
+import com.example.team07application.relational.property.PropertyUtilitySupplierCrossRef
 import com.example.team07application.relational.property.PropertyWithTenants
 import com.example.team07application.relational.property.PropertyWithTenantsBillsAndSuppliers
+import com.example.team07application.tenant.data.Tenant
 import com.example.team07application.tenant.data.TenantDao
+import com.example.team07application.utilitysuppliers.data.UtilitySupplier
 import com.example.team07application.utilitysuppliers.data.UtilitySupplierDao
 import kotlinx.coroutines.launch
 
-enum class BottomSheetType {
-    NONE,
-    DIRECTIONS,
-    TENANTS,
-    UTILITIES
+enum class BottomSheetType(val displayName: String) {
+    NONE(""),
+    DIRECTIONS("Directions"),
+    TENANTS("Tenant"),
+    UTILITIES("Utility")
 }
 
 data class PropertyButton(
@@ -107,22 +111,56 @@ class PropertyViewModel(
         }
     }
 
-    fun updateTenantNames(newNames: List<String>) {
+    fun syncTenantNames(newNames: List<String>) {
         viewModelScope.launch {
-            newNames.forEachIndexed { index, newName ->
-                val tenant = propertyDetails?.tenants?.get(index) ?: return@forEachIndexed
-                tenantDao.updateTenantName(tenant.id, newName)
+            val originalTenants = propertyDetails?.tenants ?: emptyList()
+            val originalSize = originalTenants.size
+            val newSize = newNames.size
+
+            originalTenants.forEachIndexed { index, tenant ->
+                if (index < newSize) {
+                    tenantDao.updateTenantName(tenant.id, newNames[index])
+                } else {
+                    tenantDao.deleteTenant(tenant.id)
+                }
             }
+
+            if (newSize > originalSize) {
+                newNames.subList(originalSize, newSize).forEach { name ->
+                    val newTenant = Tenant(name = name, email = "", phoneNumber = "")
+                    val tenantId = tenantDao.insert(newTenant)
+                    propertyDao.addTenantToProperty(PropertyTenantCrossRef(propertyId, tenantId))
+                }
+            }
+
             loadPropertyDetails()
         }
     }
 
-    fun updateUtilityNames(newNames: List<String>) {
+    fun syncUtilityNames(newNames: List<String>) {
         viewModelScope.launch {
-            newNames.forEachIndexed { index, newName ->
-                val supplier = propertyDetails?.utilitySuppliers?.get(index) ?: return@forEachIndexed
-                utilitySupplierDao.updateSupplierName(supplier.id, newName)
+            val originalSupplier = propertyDetails?.utilitySuppliers ?: emptyList()
+            val originalSize = originalSupplier.size
+            val newSize = newNames.size
+
+            originalSupplier.forEachIndexed { index, supplier ->
+                if (index < newSize) {
+                    utilitySupplierDao.updateUtilitySupplierName(supplier.id, newNames[index])
+                } else {
+                    utilitySupplierDao.deleteUtilitySupplier(supplier.id)
+                }
             }
+
+            // TODO show and update all values
+
+            if (newSize > originalSize) {
+                newNames.subList(originalSize, newSize).forEach { name ->
+                    val newUtilitySupplier = UtilitySupplier(name = name, utilityType = "")
+                    val utilitySupplierId = utilitySupplierDao.insert(newUtilitySupplier)
+                    propertyDao.addUtilitySupplierToProperty(PropertyUtilitySupplierCrossRef(propertyId, utilitySupplierId))
+                }
+            }
+
             loadPropertyDetails()
         }
     }
@@ -153,33 +191,33 @@ fun PropertyScreen(
 
     when (bottomSheetType) {
         BottomSheetType.DIRECTIONS ->
-            BottomSheetPopup(
+            BottomSheetCreator(
                 propertyViewModel = propertyViewModel,
                 bottomSheetType = BottomSheetType.DIRECTIONS,
-                popupTitle = "Directions to property",
-                popupContent = listOf(
+                sheetTitle = "Directions to property",
+                sheetContent = listOf(
                     propertyViewModel.propertyDetails?.property?.directionsToProperty ?: ""
                 ),
                 onClose = propertyViewModel::hideBottomSheet
             )
 
         BottomSheetType.TENANTS ->
-            BottomSheetPopup(
+            BottomSheetCreator(
                 propertyViewModel = propertyViewModel,
                 bottomSheetType = BottomSheetType.TENANTS,
-                popupTitle = "Tenants of this property",
-                popupContent = propertyViewModel.propertyDetails?.tenants?.map { it.name } ?: emptyList(),
+                sheetTitle = "Tenants of this property",
+                sheetContent = propertyViewModel.propertyDetails?.tenants?.map { it.name } ?: emptyList(),
                 onClose = propertyViewModel::hideBottomSheet
             )
 
         BottomSheetType.UTILITIES ->
-            BottomSheetPopup(
+            BottomSheetCreator(
                 propertyViewModel = propertyViewModel,
                 bottomSheetType = BottomSheetType.UTILITIES,
-                popupTitle = "Utilities of this property",
-//                popupSubHeading = utilitySuppliers.map { it.utilityType }, TODO make this work
-                popupContent = propertyViewModel.propertyDetails?.utilitySuppliers?.map { it.name } ?: emptyList(),
-                onClose = propertyViewModel::hideBottomSheet // TODO remove repetition
+                sheetTitle = "Utilities of this property",
+//                sheetSubHeading = utilitySuppliers.map { it.utilityType }, TODO make this work
+                sheetContent = propertyViewModel.propertyDetails?.utilitySuppliers?.map { it.name } ?: emptyList(),
+                onClose = propertyViewModel::hideBottomSheet
             )
 
         BottomSheetType.NONE -> Unit
@@ -219,18 +257,19 @@ fun PropertyAddress(
     Column(
         modifier = modifier.fillMaxHeight(),
     ) {
-        Text(propertyWithTenants.property.postcode, fontSize = 22.sp, color = MaterialTheme.colorScheme.onBackground)
+        Text(
+            text = propertyWithTenants.property.postcode,
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onBackground
+        )
         Spacer(modifier = Modifier.height(5.dp))
         Button(
             onClick = { /* Handle click */ },
             contentPadding = PaddingValues(horizontal = 16.dp),
             shape = RoundedCornerShape(12.dp),
             content = {
-                Icon(
-                    imageVector = Icons.Filled.LocationOn,
-                    contentDescription = "Location"
-                )
-                Text("Map")
+                Icon(imageVector = Icons.Filled.LocationOn, contentDescription = "Location")
+                Text("Map", style = MaterialTheme.typography.bodyMedium)
             }
         )
         Button(
@@ -239,12 +278,9 @@ fun PropertyAddress(
             contentPadding = PaddingValues(horizontal = 16.dp),
             shape = RoundedCornerShape(12.dp),
             content = {
-                Icon(
-                    imageVector = Icons.Filled.Info,
-                    contentDescription = "Directions"
-                )
+                Icon(imageVector = Icons.Filled.Info, contentDescription = "Directions")
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Directions")
+                Text("Directions", style = MaterialTheme.typography.bodyMedium)
             }
         )
     }
@@ -261,71 +297,132 @@ fun PropertyPicture(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun EditTextField(description: String, text: String, onChange: (String) -> Unit) {
+fun TextInput(description: String, text: String, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = text,
         onValueChange = { onChange(it) },
-        label = { Text(description) },
+        label = { Text(description, style = MaterialTheme.typography.bodyMedium) },
         modifier = Modifier.fillMaxWidth(0.8f)
     )
 }
 
 @Composable
-fun BottomSheetDescription(
-    popupContent: List<String>,
+fun BottomSheetEditOptions(
+    editableList: MutableList<String>,
+    sheetType: BottomSheetType,
+    onCancel: () -> Unit,
+    onSave: (List<String>) -> Unit
+) {
+    Button(onClick = { editableList.add("") }) {
+        Text("Add ${sheetType.displayName}")
+    }
+
+    Spacer(Modifier.height(16.dp))
+
+    Row(
+        horizontalArrangement = Arrangement.End,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        TextButton(onClick = onCancel) {
+            Text("Cancel", style = MaterialTheme.typography.bodyMedium)
+        }
+
+        Spacer(Modifier.width(12.dp))
+
+        Button(onClick = { onSave(editableList) }) {
+            Text("Save", style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
+fun BottomSheetEditContent(
+    sheetType: BottomSheetType,
+    initialItems: List<String>,
+    onCancel: () -> Unit,
+    onSave: (List<String>) -> Unit
+) {
+    val editableList = remember { mutableStateListOf(*initialItems.toTypedArray()) }
+    editableList.forEachIndexed { index, item ->
+        val description = if (editableList.size > 1)
+            "${sheetType.displayName} ${index + 1}"
+        else
+            sheetType.displayName
+
+        TextInput(
+            description = description,
+            text = item,
+            onChange = { newValue ->
+                editableList[index] = newValue
+            }
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+
+    BottomSheetEditOptions(editableList, sheetType, onCancel, onSave)
+}
+
+@Composable
+fun BottomSheetContent(
+    sheetType: BottomSheetType,
+    sheetContent: List<String>,
     editing: Boolean,
     onCancel: () -> Unit,
     onSave: (List<String>) -> Unit
 ) {
-    var editableList by remember { mutableStateOf(popupContent) }
-
-    if (!editing) {
-        editableList.forEach { item ->
+    if (editing) {
+        BottomSheetEditContent(
+            sheetType = sheetType,
+            initialItems = sheetContent,
+            onCancel = onCancel,
+            onSave = onSave
+        )
+    } else {
+        sheetContent.forEach { item ->
             Text(
                 text = item,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onBackground
             )
             Spacer(modifier = Modifier.height(8.dp))
         }
-    } else {
-        editableList.forEachIndexed { index, item ->
-            EditTextField(
-                description = popupContent[index],
-                text = item,
-                onChange = { newValue ->
-                    editableList = editableList.toMutableList().also {
-                        it[index] = newValue
-                    }
-                }
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-        }
+    }
+}
 
-        Spacer(Modifier.height(16.dp))
-
-        Row(
-            horizontalArrangement = Arrangement.End,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            TextButton(onClick = onCancel) { Text("Cancel") }
-            Spacer(Modifier.width(12.dp))
-            Button(onClick = { onSave(editableList) }) { Text("Save") }
+@Composable
+fun BottomSheetHeader(
+    sheetTitle: String,
+    editing: Boolean,
+    onEditing: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = sheetTitle,
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        if (!editing) {
+            IconButton(onClick = onEditing) {
+                Icon(Icons.Filled.Edit, contentDescription = "Edit")
+            }
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BottomSheetPopup(
+fun BottomSheetCreator(
     propertyViewModel: PropertyViewModel,
     bottomSheetType: BottomSheetType,
-    popupTitle: String,
-    popupContent: List<String>?,
+    sheetTitle: String,
+    sheetContent: List<String>?,
     onClose: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState()
     val scrollState = rememberScrollState()
-
     var editing by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
@@ -337,40 +434,25 @@ fun BottomSheetPopup(
                 .padding(20.dp)
                 .verticalScroll(scrollState)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = popupTitle,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                if (!editing) {
-                    IconButton(onClick = { editing = true }) {
-                        Icon(Icons.Filled.Edit, contentDescription = "Edit")
-                    }
-                }
-            }
+            BottomSheetHeader(
+                sheetTitle = sheetTitle,
+                editing = editing,
+                onEditing = { editing = true }
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            if (popupContent != null) {
-                BottomSheetDescription(
-                    popupContent = popupContent,
+            if (sheetContent != null) {
+                BottomSheetContent(
+                    sheetType = bottomSheetType,
+                    sheetContent = sheetContent,
                     editing = editing,
                     onCancel = { editing = false },
                     onSave = { updatedList ->
                         when (bottomSheetType) {
-                            BottomSheetType.DIRECTIONS ->
-                                propertyViewModel.updateDirections(updatedList.first())
-
-                            BottomSheetType.TENANTS ->
-                                propertyViewModel.updateTenantNames(updatedList)
-
-                            BottomSheetType.UTILITIES ->
-                                propertyViewModel.updateUtilityNames(updatedList)
-
+                            BottomSheetType.DIRECTIONS -> propertyViewModel.updateDirections(updatedList.first())
+                            BottomSheetType.TENANTS -> propertyViewModel.syncTenantNames(updatedList)
+                            BottomSheetType.UTILITIES -> propertyViewModel.syncUtilityNames(updatedList)
                             else -> {}
                         }
                         editing = false
@@ -435,10 +517,7 @@ fun ButtonCreator(
                 contentDescription = buttonName
             )
             Spacer(modifier = Modifier.height(5.dp))
-            Text(
-                text = buttonName,
-                fontSize = 16.sp
-            )
+            Text(text = buttonName, style = MaterialTheme.typography.bodyLarge)
         }
     }
 }
