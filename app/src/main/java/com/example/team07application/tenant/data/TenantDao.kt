@@ -16,4 +16,7 @@ interface TenantDao {
 
     @Query("SELECT * FROM tenants WHERE id = :id")
     suspend fun getTenantById(id: Long): Tenant?
+
+    @Query("UPDATE tenants SET name = :name WHERE id = :id")
+    suspend fun updateTenantName(id: Long, name: String)
 }

@@ -14,4 +14,7 @@ interface UtilitySupplierDao {
 
     @Query("SELECT * FROM utility_suppliers WHERE id = :id")
     suspend fun getUtilitySupplierById(id: Long): UtilitySupplier?
+
+    @Query("UPDATE utility_suppliers SET name = :newName WHERE id = :id")
+    suspend fun updateSupplierName(id: Long, newName: String)
 }

@@ -30,6 +30,8 @@ fun PropertiesScreen(modifier: Modifier = Modifier) {
     var propertiesWithTenants by remember { mutableStateOf<List<PropertyWithTenants>>(emptyList()) }
 
     val propertyDao = AppDatabase.getDatabase(context).propertyDao()
+    val tenantDao = AppDatabase.getDatabase(context).tenantDao()
+    val utilitySupplierDao = AppDatabase.getDatabase(context).utilitySupplierDao()
     // This is an example of calling the DAO to access the database.
     // We will replace this with a ViewModel later.
     // TODO: Remove me
@@ -49,7 +51,11 @@ fun PropertiesScreen(modifier: Modifier = Modifier) {
         onPropertyClick = {
             navigator.to(it.property.address) { padding ->
                 val propertyViewModel = remember(it.property.id) {
-                    PropertyViewModel(propertyDao, it.property.id)
+                    PropertyViewModel(
+                        propertyDao = propertyDao,
+                        tenantDao = tenantDao,
+                        utilitySupplierDao = utilitySupplierDao,
+                        it.property.id)
                 }
 
                 PropertyScreen(
