@@ -1,8 +1,11 @@
 package com.example.team07application.properties
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.team07application.AppDatabase
 import com.example.team07application.LocalNavigator
+import com.example.team07application.map.MapboxMapEmbed
 import com.example.team07application.relational.property.PropertyWithTenants
 
 @Composable
@@ -43,16 +47,27 @@ fun PropertiesScreen(modifier: Modifier = Modifier) {
         propertiesWithTenants = list
     }
 
-    PropertiesList(
-        propertiesWithTenants = propertiesWithTenants,
-        onPropertyClick = {
-            navigator.to(it.property.address) {
-                padding -> PropertyScreen(property = it, modifier = Modifier.padding(padding))
-            }
-        },
-        modifier = modifier
-    )
+    Column(modifier = modifier.fillMaxSize()) {
+        // Map embed
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(300.dp)
+        ) {
+            MapboxMapEmbed()
+        }
 
+        // Properties list below the map
+        PropertiesList(
+            propertiesWithTenants = propertiesWithTenants,
+            onPropertyClick = {
+                navigator.to(it.property.address) {
+                    padding -> PropertyScreen(property = it, modifier = Modifier.padding(padding))
+                }
+            },
+            modifier = Modifier.weight(1f)
+        )
+    }
 }
 
 @Composable

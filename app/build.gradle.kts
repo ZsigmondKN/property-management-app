@@ -1,9 +1,25 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.google.ksp)
 }
+
+val localProperties = Properties().apply {
+    val localPropsFile = rootProject.file("local.properties")
+    if (localPropsFile.exists()) {
+        localPropsFile.reader().use { reader ->
+            load(reader)
+        }
+    }
+}
+
+// Prefer a token from local.properties, then project properties, then environment variables.
+val mapboxToken: String? = localProperties.getProperty("MAPBOX_ACCESS_TOKEN")
+    ?: (project.findProperty("MAPBOX_ACCESS_TOKEN") as String?)
+    ?: System.getenv("MAPBOX_ACCESS_TOKEN")
 
 android {
     namespace = "com.example.team07application"
@@ -17,6 +33,11 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // inject mapbox token into resources if available
+        if (!mapboxToken.isNullOrBlank()) {
+            resValue("string", "mapbox_access_token", mapboxToken)
+        }
     }
 
     buildTypes {
@@ -63,4 +84,7 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+
+    implementation(libs.mapbox.maps)
+    implementation(libs.mapbox.maps.compose)
 }
