@@ -33,23 +33,117 @@ import com.example.team07application.bills.BillsScreen
 import com.example.team07application.properties.PropertiesScreen
 import com.example.team07application.ui.theme.Team07ApplicationTheme
 import com.example.team07application.utils.Navigator
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.core.app.ActivityCompat
+import com.example.team07application.location.GeoLocationService
+import com.example.team07application.location.LocationViewModel
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import android.content.Intent
+import android.provider.Settings
+import android.net.Uri
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import android.location.LocationManager
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.activity.viewModels
 
 class MainActivity : ComponentActivity() {
+    var geoLocationService: GeoLocationService? = null
+    private var shouldShowPermissionDialog = mutableStateOf(false)
+    val locationViewModel: LocationViewModel by viewModels()
+    private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        val fine = result[Manifest.permission.ACCESS_FINE_LOCATION] ?: false
+        val coarse = result[Manifest.permission.ACCESS_COARSE_LOCATION] ?: false
+
+        if (!(fine || coarse)) {
+            shouldShowPermissionDialog.value = true
+        }
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        geoLocationService = GeoLocationService(this, locationViewModel)
+        if (!locationViewModel.hasPermission(this)) {
+            permissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+
         setContent {
+            val context = LocalContext.current
+            val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
             val navigator = remember { Navigator() }
             Team07ApplicationTheme {
                 // This acts similarly to React Context and Providers,
                 // it makes the navigator a singleton accessible by all descendants
-                CompositionLocalProvider(LocalNavigator provides navigator) {
+                CompositionLocalProvider(
+                    LocalNavigator provides navigator,
+                    LocalLocationViewModel provides locationViewModel
+                ) {
                     NavigationScaffold()
+                    Log.i("PermissionDia", shouldShowPermissionDialog.value.toString())
+                    if (shouldShowPermissionDialog.value) {
+                        PermissionSettings(
+                            context = context,
+                            onDismiss = { shouldShowPermissionDialog.value = false }
+                        )
+                    }
                 }
             }
         }
     }
+    override fun onResume() {
+        super.onResume()
+        Log.i(this::class.simpleName, "Resume")
+        geoLocationService?.start()
+
+    }
+    override fun onPause() {
+        super.onPause()
+        Log.i(this::class.simpleName, "Pause")
+        geoLocationService?.stop()
+    }
 }
+
+@Composable
+fun PermissionSettings(context: Context, onDismiss: () -> Unit){
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Location Permission Required") },
+        text = {
+            Text("Location permission has been denied. Please enable it in app settings so the app functions as intended.")
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.fromParts("package", context.packageName, null)
+                })
+                onDismiss()
+            }) {
+                Text("Open Settings")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
+
+
+
 
 enum class ScreenID {
     PROPERTIES,
@@ -110,6 +204,10 @@ fun NavigationComponents(
 
 val LocalNavigator = staticCompositionLocalOf<Navigator> {
     error("Navigator not found")
+}
+
+val LocalLocationViewModel = staticCompositionLocalOf<LocationViewModel> {
+    error("LocationViewModel not provided")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

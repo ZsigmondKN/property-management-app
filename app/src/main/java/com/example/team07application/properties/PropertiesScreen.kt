@@ -21,12 +21,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.team07application.AppDatabase
 import com.example.team07application.LocalNavigator
+import com.example.team07application.LocalLocationViewModel
 import com.example.team07application.relational.property.PropertyWithTenants
+import android.util.Log
+import androidx.compose.runtime.collectAsState
+
 
 @Composable
 fun PropertiesScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
+    val locationVM = LocalLocationViewModel.current
+    val latLon by locationVM.latLon.collectAsState()
+    Log.i("LocationMap", latLon.toString())
     var propertiesWithTenants by remember { mutableStateOf<List<PropertyWithTenants>>(emptyList()) }
 
     // This is an example of calling the DAO to access the database.
@@ -42,6 +49,8 @@ fun PropertiesScreen(modifier: Modifier = Modifier) {
         }
         propertiesWithTenants = list
     }
+
+
 
     PropertiesList(
         propertiesWithTenants = propertiesWithTenants,
