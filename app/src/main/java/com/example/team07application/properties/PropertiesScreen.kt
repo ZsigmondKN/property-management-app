@@ -1,5 +1,6 @@
 package com.example.team07application.properties
 
+import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,57 +12,60 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.team07application.AppDatabase
 import com.example.team07application.LocalNavigator
 import com.example.team07application.relational.property.PropertyWithTenants
+import androidx.lifecycle.viewmodel.compose.viewModel
+
+import kotlinx.coroutines.launch
+
+class PropertiesViewModel(app: Application) : AndroidViewModel(app) {
+    private val propertyDao = AppDatabase.getDatabase(app.applicationContext).propertyDao()
+
+    var propertiesWithTenants = mutableStateOf<List<PropertyWithTenants>>(emptyList())
+        private set
+
+    init {
+        loadProperties()
+    }
+
+    private fun loadProperties() {
+        viewModelScope.launch {
+            val props = propertyDao.getAllProperties()
+            val list = props.mapNotNull { propertyDao.getPropertyWithTenants(it.id) }
+            propertiesWithTenants.value = list
+        }
+    }
+}
 
 @Composable
 fun PropertiesScreen(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
     val navigator = LocalNavigator.current
-    var propertiesWithTenants by remember { mutableStateOf<List<PropertyWithTenants>>(emptyList()) }
 
-    val propertyDao = AppDatabase.getDatabase(context).propertyDao()
-    // This is an example of calling the DAO to access the database.
-    // We will replace this with a ViewModel later.
-    // TODO: Remove me
-    LaunchedEffect(Unit) {
-        val db = AppDatabase.getDatabase(context)
-        val props = db.propertyDao().getAllProperties()
-        // For each property, load its tenants relation.
-        // mapNotNull to skip any missing relations.
-        val list = props.mapNotNull { prop ->
-            db.propertyDao().getPropertyWithTenants(prop.id)
-        }
-        propertiesWithTenants = list
-    }
+    val propertiesViewModel = viewModel<PropertiesViewModel>()
+    val propertiesWithTenants = propertiesViewModel.propertiesWithTenants.value
 
     PropertiesList(
         propertiesWithTenants = propertiesWithTenants,
         onPropertyClick = {
             navigator.to(it.property.address) { padding ->
-                val propertyViewModel = remember(it.property.id) {
-                    PropertyViewModel(propertyDao, it.property.id)
-                }
+                val propertyViewModel = viewModel<PropertyViewModel>()
 
                 PropertyScreen(
                     propertyWithTenants = it,
                     propertyViewModel = propertyViewModel,
+                    propertyId = it.property.id,
                     modifier = Modifier.padding(padding)
                 )
             }
         },
         modifier = modifier
     )
-
 }
 
 @Composable

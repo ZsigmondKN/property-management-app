@@ -31,8 +31,8 @@ class DatabaseSeeder {
         tenantDao.insert(tenant3)
 
         // Add properties
-        val property1 = Property(id = 1, address = "123 Fake St", postcode = "S3 4NA", accessInstructions = "Key under mat", imagePath = "/path/to/image1.jpg", directionsToProperty = "The property is located at the turn in the road with a slight elevation and a low stone wall.\n\nCommunal parking available.", latitude = null, longitude = null)
-        val property2 = Property(id = 2, address = "456 Fake St", postcode = "S1 5BC", accessInstructions = "Key under mat", imagePath = "/path/to/image2.jpg", directionsToProperty = "The property is a the end of the road and the main entrance is at the back.\n\nPrivate parking available.", latitude = null, longitude = null)
+        val property1 = Property(id = 1, address = "123 Fake St", postcode = "S3 4NA", accessInstructions = "The property is located at the turn in the road with a slight elevation and a low stone wall.\n\nCommunal parking available.", imagePath = "/path/to/image1.jpg", latitude = null, longitude = null)
+        val property2 = Property(id = 2, address = "456 Fake St", postcode = "S1 5BC", accessInstructions = null, imagePath = "/path/to/image2.jpg", latitude = null, longitude = null)
 
         propertyDao.insert(property1)
         propertyDao.insert(property2)

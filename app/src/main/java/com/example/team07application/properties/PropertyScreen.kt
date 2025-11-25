@@ -1,5 +1,6 @@
 package com.example.team07application.properties
 
+import android.app.Application
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -14,9 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Build
@@ -26,13 +25,11 @@ import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -42,19 +39,20 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.team07application.AppDatabase
 
 
 import com.example.team07application.R
-import com.example.team07application.properties.data.PropertyDao
 import com.example.team07application.relational.property.PropertyWithTenants
 import com.example.team07application.relational.property.PropertyWithTenantsBillsAndSuppliers
+import com.example.team07application.ui.components.BottomSheetCreator
 import kotlinx.coroutines.launch
 
 enum class BottomSheetType {
     NONE,
-    DIRECTIONS,
+    ACCESS_INSTRUCTIONS,
     TENANTS,
     UTILITIES
 }
@@ -65,22 +63,16 @@ data class PropertyButton(
     val onClick: () -> Unit
 )
 
-class PropertyViewModel(
-    private val dao: PropertyDao,
-    private val propertyId: Long
-) : ViewModel() {
+class PropertyViewModel(app: Application) : AndroidViewModel(app) {
+    private val propertyDao = AppDatabase.getDatabase(app.applicationContext).propertyDao()
     var propertyDetails  by mutableStateOf<PropertyWithTenantsBillsAndSuppliers?>(null)
         private set
     var bottomSheetType by mutableStateOf(BottomSheetType.NONE)
         private set
 
-    init {
-        loadPropertyDetails()
-    }
-
-    private fun loadPropertyDetails() {
+    fun loadPropertyDetails(propertyId: Long) {
         viewModelScope.launch {
-            propertyDetails  = dao.getPropertyWithTenantsBillsAndSuppliers(propertyId)
+            propertyDetails  = propertyDao.getPropertyWithTenantsBillsAndSuppliers(propertyId)
         }
     }
 
@@ -95,9 +87,14 @@ class PropertyViewModel(
 @Composable
 fun PropertyScreen(
     propertyWithTenants: PropertyWithTenants,
+    propertyId: Long,
     propertyViewModel: PropertyViewModel,
     modifier: Modifier = Modifier,
 ) {
+    LaunchedEffect(propertyId) {
+        propertyViewModel.loadPropertyDetails(propertyId)
+    }
+
     val bottomSheetType = propertyViewModel.bottomSheetType
     val utilitySuppliers = propertyViewModel.propertyDetails ?.utilitySuppliers ?: emptyList()
     val propertyButtons = listOf(
@@ -117,25 +114,25 @@ fun PropertyScreen(
     }
 
     when (bottomSheetType) {
-        BottomSheetType.DIRECTIONS ->
-            BottomSheetPopup(
-                popupTitle = "Directions to property",
-                popupDescription = propertyWithTenants.property.directionsToProperty,
+        BottomSheetType.ACCESS_INSTRUCTIONS ->
+            BottomSheetCreator(
+                sheetTitle = "Access instructions",
+                sheetDescription = propertyWithTenants.property.accessInstructions,
                 onClose = propertyViewModel::hideBottomSheet
             )
 
         BottomSheetType.TENANTS ->
-            BottomSheetPopup(
-                popupTitle = "Tenants of this property",
-                popupDescription = propertyWithTenants.tenants.joinToString(separator = "\n") { tenant ->
+            BottomSheetCreator(
+                sheetTitle = "Tenants of this property",
+                sheetDescription = propertyWithTenants.tenants.joinToString(separator = "\n") { tenant ->
                     "- ${tenant.name}" },
                 onClose = propertyViewModel::hideBottomSheet
             )
 
         BottomSheetType.UTILITIES ->
-            BottomSheetPopup(
-                popupTitle = "Utilities of this property",
-                popupDescription = utilitySuppliers.joinToString(separator = "\n") { suppliers ->
+            BottomSheetCreator(
+                sheetTitle = "Utilities of this property",
+                sheetDescription = utilitySuppliers.joinToString(separator = "\n") { suppliers ->
                     "${suppliers.utilityType}: \n - Supplier: ${suppliers.name}" },
                 onClose = propertyViewModel::hideBottomSheet
             )
@@ -193,16 +190,16 @@ fun PropertyAddress(
         )
         Button(
             // TODO make so it's not required
-            onClick = { viewModel.showBottomSheetType(BottomSheetType.DIRECTIONS) },
+            onClick = { viewModel.showBottomSheetType(BottomSheetType.ACCESS_INSTRUCTIONS) },
             contentPadding = PaddingValues(horizontal = 16.dp),
             shape = RoundedCornerShape(12.dp),
             content = {
                 Icon(
                     imageVector = Icons.Filled.Info,
-                    contentDescription = "Directions"
+                    contentDescription = "Access Instructions"
                 )
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Directions")
+                Text("Access Instructions")
             }
         )
     }
@@ -216,44 +213,6 @@ fun PropertyPicture(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxSize()
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun BottomSheetPopup(
-    onClose: () -> Unit,
-    popupTitle: String,
-    popupDescription: String?
-) {
-    val sheetState = rememberModalBottomSheetState()
-    val scrollState = rememberScrollState()
-
-    ModalBottomSheet(
-        onDismissRequest = onClose,
-        sheetState = sheetState
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(20.dp)
-                .verticalScroll(scrollState)
-        ) {
-            Text(
-                text = popupTitle,
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            if (popupDescription != null) {
-                Text(
-                    text = popupDescription,
-                    fontSize = 18.sp,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
-        }
-    }
 }
 
 @Composable

@@ -25,7 +25,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-@Database(entities = [Tenant::class, Property::class, Bill::class, UtilitySupplier::class, PropertyTenantCrossRef::class, PropertyBillCrossRef::class, BillTenantCrossRef::class, PropertyUtilitySupplierCrossRef::class], version = 6, exportSchema = false)
+@Database(entities = [Tenant::class, Property::class, Bill::class, UtilitySupplier::class, PropertyTenantCrossRef::class, PropertyBillCrossRef::class, BillTenantCrossRef::class, PropertyUtilitySupplierCrossRef::class], version = 7, exportSchema = false)
 @TypeConverters(DateConverters::class)
 abstract class AppDatabase : RoomDatabase() {
 
