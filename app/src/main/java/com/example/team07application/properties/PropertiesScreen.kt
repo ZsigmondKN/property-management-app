@@ -54,11 +54,9 @@ fun PropertiesScreen(modifier: Modifier = Modifier) {
         propertiesWithTenants = propertiesWithTenants,
         onPropertyClick = {
             navigator.to(it.property.address) { padding ->
-                val propertyViewModel = viewModel<PropertyViewModel>()
-
                 PropertyScreen(
                     propertyWithTenants = it,
-                    propertyViewModel = propertyViewModel,
+                    propertyViewModel = viewModel<PropertyViewModel>(),
                     propertyId = it.property.id,
                     modifier = Modifier.padding(padding)
                 )
