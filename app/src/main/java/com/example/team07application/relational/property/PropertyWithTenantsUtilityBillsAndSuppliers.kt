@@ -3,12 +3,12 @@ package com.example.team07application.relational.property
 import androidx.room.Embedded
 import androidx.room.Junction
 import androidx.room.Relation
-import com.example.team07application.bills.data.Bill
+import com.example.team07application.utilitybills.data.UtilityBill
 import com.example.team07application.properties.data.Property
 import com.example.team07application.tenant.data.Tenant
 import com.example.team07application.utilitysuppliers.data.UtilitySupplier
 
-data class PropertyWithTenantsBillsAndSuppliers(
+data class PropertyWithTenantsUtilityBillsAndSuppliers(
     @Embedded val property: Property,
 
     @Relation(
@@ -25,12 +25,12 @@ data class PropertyWithTenantsBillsAndSuppliers(
         parentColumn = "id",
         entityColumn = "id",
         associateBy = Junction(
-            value = PropertyBillCrossRef::class,
+            value = PropertyUtilityBillCrossRef::class,
             parentColumn = "propertyId",
             entityColumn = "billId"
         )
     )
-    val bills: List<Bill>,
+    val utilityBills: List<UtilityBill>,
 
     @Relation(
         parentColumn = "id",

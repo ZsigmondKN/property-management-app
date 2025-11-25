@@ -37,10 +37,11 @@ import androidx.compose.ui.unit.sp
 
 import com.example.team07application.R
 import com.example.team07application.relational.property.PropertyWithTenants
+import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
 
 @Composable
 fun PropertyScreen(
-    property: PropertyWithTenants,
+    property: PropertyWithTenantsUtilityBillsAndSuppliers,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -54,7 +55,7 @@ fun PropertyScreen(
 }
 
 @Composable
-fun PropertyDetails(property: PropertyWithTenants) {
+fun PropertyDetails(property: PropertyWithTenantsUtilityBillsAndSuppliers) {
     Column(
         modifier = Modifier
             .padding(20.dp)

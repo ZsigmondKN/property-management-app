@@ -29,9 +29,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.example.team07application.bills.BillsScreen
 import com.example.team07application.properties.PropertiesScreen
 import com.example.team07application.ui.theme.Team07ApplicationTheme
+import com.example.team07application.utilitybills.UtilityBillsListScreen
 import com.example.team07application.utils.Navigator
 
 class MainActivity : ComponentActivity() {
@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
 
 enum class ScreenID {
     PROPERTIES,
-    BILLS
+    UTILITY_BILLS,
 }
 
 data class NavigationComponent(
@@ -75,7 +75,7 @@ data class NavigationComponent(
 
 val navigationList = listOf(
     NavigationComponent("Properties", Icons.Filled.HolidayVillage, Icons.Outlined.HolidayVillage, ScreenID.PROPERTIES),
-    NavigationComponent("Bills", Icons.Filled.Description, Icons.Outlined.Description, ScreenID.BILLS)
+    NavigationComponent("Bills", Icons.Filled.Description, Icons.Outlined.Description, ScreenID.UTILITY_BILLS)
 )
 
 
@@ -96,8 +96,9 @@ fun NavigationComponents(
                         ScreenID.PROPERTIES -> navigator.clearTo("Properties") {
                             padding -> PropertiesScreen(modifier = Modifier.padding(padding))
                         }
-                        ScreenID.BILLS -> navigator.clearTo("Bills") {
-                            padding -> BillsScreen(innerPadding = padding)
+                        ScreenID.UTILITY_BILLS -> navigator.clearTo("Bills") {
+                            padding ->
+                            UtilityBillsListScreen(innerPadding = padding)
                         }
                     }
                 },
