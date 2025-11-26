@@ -16,6 +16,7 @@ import androidx.compose.material.icons.outlined.HolidayVillage
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -64,7 +65,7 @@ data class NavigationComponent(
 
 ) {
     @Composable
-    fun iconStyled(selected: Boolean) {
+    fun IconStyled(selected: Boolean) {
         if (selected)
             Icon(iconFilled, contentDescription = title)
         else
@@ -93,15 +94,11 @@ fun NavigationComponents(
                 selected = isSelected,
                 onClick = {
                     when (navigation.screenID) {
-                        ScreenID.PROPERTIES -> navigator.clearTo("Properties") {
-                            padding -> PropertiesScreen(modifier = Modifier.padding(padding))
-                        }
-                        ScreenID.BILLS -> navigator.clearTo("Bills") {
-                            padding -> BillsScreen(innerPadding = padding)
-                        }
+                        ScreenID.PROPERTIES -> navigator.clearTo("Properties", content = { padding -> PropertiesScreen(modifier = Modifier.padding(padding)) })
+                        ScreenID.BILLS -> navigator.clearTo("Bills", content = { padding -> BillsScreen(innerPadding = padding) })
                     }
                 },
-                icon = { navigation.iconStyled(isSelected) },
+                icon = { navigation.IconStyled(isSelected) },
                 label = { Text(navigation.title) }
             )
         }
@@ -119,7 +116,7 @@ fun NavigationScaffold() {
 
     // Initialise navigator by going to the main properties page
     if (navigator.current == null) {
-        navigator.to("Properties") { padding -> PropertiesScreen(modifier = Modifier.padding(padding)) }
+        navigator.to("Properties", content = { padding -> PropertiesScreen(modifier = Modifier.padding(padding)) })
     }
 
     // This will catch android swipe gestures
@@ -135,6 +132,25 @@ fun NavigationScaffold() {
                     if (navigator.routeStack.size > 1) {
                         IconButton(onClick = { navigator.pop() }) {
                             Icon(Icons.Filled.ArrowBackIosNew, contentDescription = "Back")
+                        }
+                    }
+                },
+                // Render an optional icon button provided by the current page
+                actions = {
+                    // Use the current NavEntry's topButtonIcon if present
+                    val topIcon = navigator.current?.topButtonIcon
+                    if (topIcon != null) {
+                        IconButton(onClick = { navigator.clickTopButton() }, colors = IconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            disabledContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(
+                                alpha = 0.3f
+                            ),
+                            disabledContentColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(
+                                alpha = 0.3f
+                            )
+                        )) {
+                            topIcon()
                         }
                     }
                 },

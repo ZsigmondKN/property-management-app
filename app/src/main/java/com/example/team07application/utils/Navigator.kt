@@ -6,7 +6,11 @@ import androidx.compose.runtime.mutableStateListOf
 
 data class NavEntry(
     val title: String,
-    val content: @Composable (PaddingValues) -> Unit
+    val content: @Composable (PaddingValues) -> Unit,
+    // Optional composable to render an icon button in the top app bar
+    val topButtonIcon: (@Composable () -> Unit)? = null,
+    // Optional callback invoked when the top navigation button is clicked
+    val topButtonAction: (() -> Unit)? = null
 )
 
 // This is a basic framework for holding navigation state
@@ -17,8 +21,13 @@ class Navigator {
     val current: NavEntry? get() = routeStack.lastOrNull()
 
     // Use this to get to a specific page
-    fun to(title: String, content: @Composable (PaddingValues) -> Unit) {
-        _routeStack.add(NavEntry(title, content))
+    fun to(
+        title: String,
+        content: @Composable (PaddingValues) -> Unit,
+        topButtonIcon: (@Composable () -> Unit)? = null,
+        topButtonAction: (() -> Unit)? = null
+    ) {
+        _routeStack.add(NavEntry(title, content, topButtonIcon, topButtonAction))
     }
 
     // Use this to simply go back one page
@@ -29,9 +38,44 @@ class Navigator {
     }
 
     // Use this to reset the state and go to a specific page
-    fun clearTo(title: String, content: @Composable (PaddingValues) -> Unit) {
+    fun clearTo(
+        title: String,
+        content: @Composable (PaddingValues) -> Unit,
+        topButtonIcon: (@Composable () -> Unit)? = null,
+        topButtonAction: (() -> Unit)? = null
+    ) {
         _routeStack.clear()
-        to(title, content)
+        to(title, content, topButtonIcon, topButtonAction)
+    }
+
+    // Update the top button for the current page without pushing a new NavEntry.
+    // This lets the page itself register its icon/action when it composes.
+    fun updateTopButton(
+        topButtonIcon: (@Composable () -> Unit)? = null,
+        topButtonAction: (() -> Unit)? = null
+    ) {
+        if (_routeStack.isNotEmpty()) {
+            val idx = _routeStack.lastIndex
+            val current = _routeStack[idx]
+            _routeStack[idx] = current.copy(topButtonIcon = topButtonIcon, topButtonAction = topButtonAction)
+        }
+    }
+
+    // Remove top button from the current page
+    fun clearTopButton() {
+        if (_routeStack.isNotEmpty()) {
+            val idx = _routeStack.lastIndex
+            val current = _routeStack[idx]
+            if (current.topButtonIcon != null || current.topButtonAction != null) {
+                _routeStack[idx] = current.copy(topButtonIcon = null, topButtonAction = null)
+            }
+        }
+    }
+
+    // Invoke the top button action for the current page (if any)
+    @Suppress("unused")
+    fun clickTopButton() {
+        current?.topButtonAction?.invoke()
     }
 
 }
