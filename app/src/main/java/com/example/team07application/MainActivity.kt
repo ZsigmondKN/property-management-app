@@ -69,8 +69,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        geoLocationService = GeoLocationService(this, locationViewModel)
-        if (!locationViewModel.hasPermission(this)) {
+        if (locationViewModel.hasPermission(this)) {
+            GeoLocationService(this, locationViewModel)
+        } else{
             permissionLauncher.launch(
                 arrayOf(
                     Manifest.permission.ACCESS_FINE_LOCATION,
@@ -104,13 +105,18 @@ class MainActivity : ComponentActivity() {
     }
     override fun onResume() {
         super.onResume()
+        if (locationViewModel.hasPermission(this)) {
+            GeoLocationService(this, locationViewModel)
+        }
         Log.i(this::class.simpleName, "Resume")
+        Log.i("GeoLocationService", geoLocationService.toString())
         geoLocationService?.start()
 
     }
     override fun onPause() {
         super.onPause()
         Log.i(this::class.simpleName, "Pause")
+        Log.i("GeoLocationService", geoLocationService.toString())
         geoLocationService?.stop()
     }
 }

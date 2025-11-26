@@ -28,6 +28,7 @@ class LocationViewModel(application: Application) : AndroidViewModel(application
     private val latLon1 = MutableStateFlow<LatLon?>(null)
     val latLon = latLon1.asStateFlow()
 
+
     private var firstLoad = true
     var locationAvailability: Boolean = true
 
@@ -49,7 +50,9 @@ class LocationViewModel(application: Application) : AndroidViewModel(application
     }
     fun setLatLon(latitude: Double, longitude: Double) {
         latLon1.value = LatLon(latitude, longitude)
+        Log.i("LocationView", latLon.value.toString())
         saveLocation(latitude, longitude)
+        //resetLocation()
     }
 
     private fun saveLocation(lat: Double, lon: Double) {
@@ -61,15 +64,20 @@ class LocationViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun resetLocation(){
+        viewModelScope.launch {
+            application.locationDataStore.edit { prefs ->
+                prefs.clear()
+            }
+        }
+    }
+
 
     fun setPermission(status: Boolean){
         locationAvailability = status
     }
 
 
-    fun permissionAvailable(): Boolean{
-        return locationAvailability
-    }
 
     fun hasPermission(applicationContext: Context): Boolean {
         return PackageManager.PERMISSION_GRANTED ==
