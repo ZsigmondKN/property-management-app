@@ -19,6 +19,8 @@ class GeoLocationService(context: Context, viewModel: LocationViewModel) {
             listener?.locationViewModel = locationViewModel
             locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER,
                 1000, 0.0f, listener!!)
+            locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER,
+                1000, 0.0f, listener!!)
         } catch (ex: SecurityException) {
             listener = null
             locationViewModel.setPermission(false)
