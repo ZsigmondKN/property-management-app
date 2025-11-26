@@ -22,12 +22,13 @@ import androidx.compose.ui.unit.dp
 import com.example.team07application.AppDatabase
 import com.example.team07application.LocalNavigator
 import com.example.team07application.relational.property.PropertyWithTenants
+import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
 
 @Composable
 fun PropertiesScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
-    var propertiesWithTenants by remember { mutableStateOf<List<PropertyWithTenants>>(emptyList()) }
+    var propertiesWithTenants by remember { mutableStateOf<List<PropertyWithTenantsUtilityBillsAndSuppliers>>(emptyList()) }
 
     // This is an example of calling the DAO to access the database.
     // We will replace this with a ViewModel later.
@@ -38,7 +39,7 @@ fun PropertiesScreen(modifier: Modifier = Modifier) {
         // For each property, load its tenants relation.
         // mapNotNull to skip any missing relations.
         val list = props.mapNotNull { prop ->
-            db.propertyDao().getPropertyWithTenants(prop.id)
+            db.propertyDao().getPropertyWithTenantsUtilityBillsAndSuppliers(prop.id)
         }
         propertiesWithTenants = list
     }
@@ -57,8 +58,8 @@ fun PropertiesScreen(modifier: Modifier = Modifier) {
 
 @Composable
 fun PropertiesList(
-    propertiesWithTenants: List<PropertyWithTenants>,
-    onPropertyClick: (PropertyWithTenants) -> Unit,
+    propertiesWithTenants: List<PropertyWithTenantsUtilityBillsAndSuppliers>,
+    onPropertyClick: (PropertyWithTenantsUtilityBillsAndSuppliers) -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(modifier = modifier) {

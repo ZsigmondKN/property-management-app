@@ -7,12 +7,12 @@ import androidx.room.TypeConverters
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.example.team07application.bills.data.Bill
-import com.example.team07application.bills.data.BillDao
+import com.example.team07application.utilitybills.data.UtilityBill
+import com.example.team07application.utilitybills.data.UtilityBillDao
 import com.example.team07application.properties.data.Property
 import com.example.team07application.properties.data.PropertyDao
-import com.example.team07application.relational.bill.BillTenantCrossRef
-import com.example.team07application.relational.property.PropertyBillCrossRef
+import com.example.team07application.tenantbills.data.TenantBill
+import com.example.team07application.relational.property.PropertyUtilityBillCrossRef
 import com.example.team07application.relational.property.PropertyTenantCrossRef
 import com.example.team07application.relational.property.PropertyUtilitySupplierCrossRef
 import com.example.team07application.tenant.data.Tenant
@@ -25,13 +25,22 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-@Database(entities = [Tenant::class, Property::class, Bill::class, UtilitySupplier::class, PropertyTenantCrossRef::class, PropertyBillCrossRef::class, BillTenantCrossRef::class, PropertyUtilitySupplierCrossRef::class], version = 6, exportSchema = false)
+@Database(entities = [
+    Tenant::class,
+    Property::class,
+    UtilityBill::class,
+    UtilitySupplier::class,
+    PropertyTenantCrossRef::class,
+    PropertyUtilityBillCrossRef::class,
+    TenantBill::class,
+    PropertyUtilitySupplierCrossRef::class],
+    version = 8, exportSchema = false)
 @TypeConverters(DateConverters::class)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun tenantDao(): TenantDao
     abstract fun propertyDao(): PropertyDao
-    abstract fun billDao(): BillDao
+    abstract fun billDao(): UtilityBillDao
     abstract fun utilitySupplierDao(): UtilitySupplierDao
 
     companion object {
