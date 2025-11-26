@@ -4,11 +4,9 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
-import com.example.team07application.relational.property.PropertyWithBills
-import com.example.team07application.relational.property.PropertyWithTenants
-import com.example.team07application.relational.property.PropertyWithTenantsBillsAndSuppliers
+import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
 import com.example.team07application.relational.property.PropertyTenantCrossRef
-import com.example.team07application.relational.property.PropertyBillCrossRef
+import com.example.team07application.relational.property.PropertyUtilityBillCrossRef
 import com.example.team07application.relational.property.PropertyUtilitySupplierCrossRef
 
 @Dao
@@ -20,7 +18,7 @@ interface PropertyDao {
     suspend fun addTenantToProperty(crossRef: PropertyTenantCrossRef)
 
     @Insert
-    suspend fun addBillToProperty(crossRef: PropertyBillCrossRef)
+    suspend fun addBillToProperty(crossRef: PropertyUtilityBillCrossRef)
 
     @Insert
     suspend fun addUtilitySupplierToProperty(crossRef: PropertyUtilitySupplierCrossRef)
@@ -33,13 +31,5 @@ interface PropertyDao {
 
     @Transaction
     @Query("SELECT * FROM properties WHERE id = :id")
-    suspend fun getPropertyWithTenants(id: Long): PropertyWithTenants?
-
-    @Transaction
-    @Query("SELECT * FROM properties WHERE id = :id")
-    suspend fun getPropertyWithBills(id: Long): PropertyWithBills?
-
-    @Transaction
-    @Query("SELECT * FROM properties WHERE id = :id")
-    suspend fun getPropertyWithTenantsBillsAndSuppliers(id: Long): PropertyWithTenantsBillsAndSuppliers?
+    suspend fun getPropertyWithTenantsUtilityBillsAndSuppliers(id: Long): PropertyWithTenantsUtilityBillsAndSuppliers?
 }

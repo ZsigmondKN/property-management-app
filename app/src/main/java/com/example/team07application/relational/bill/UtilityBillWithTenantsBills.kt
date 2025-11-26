@@ -3,16 +3,17 @@ package com.example.team07application.relational.bill
 import androidx.room.Embedded
 import androidx.room.Junction
 import androidx.room.Relation
-import com.example.team07application.bills.data.Bill
+import com.example.team07application.utilitybills.data.UtilityBill
 import com.example.team07application.tenant.data.Tenant
+import com.example.team07application.tenantbills.data.TenantBill
 
-data class BillWithTenants(
-    @Embedded val bill: Bill,
+data class UtilityBillWithTenantsBills(
+    @Embedded val bill: UtilityBill,
     @Relation(
         parentColumn = "id",
         entityColumn = "id",
         associateBy = Junction(
-            value = BillTenantCrossRef::class,
+            value = TenantBill::class,
             parentColumn = "billId",
             entityColumn = "tenantId"
         )
@@ -22,9 +23,9 @@ data class BillWithTenants(
         parentColumn = "id",
         entityColumn = "billId"
     )
-    val tenantShares: List<BillTenantCrossRef>
+    val tenantBills: List<TenantBill>
 ) {
     // Helper property to check if all tenant shares are paid without making additional DAO calls
     val isPaid: Boolean
-        get() = tenantShares.isNotEmpty() && tenantShares.all { it.isPaid }
+        get() = tenantBills.isNotEmpty() && tenantBills.all { it.isPaid }
 }
