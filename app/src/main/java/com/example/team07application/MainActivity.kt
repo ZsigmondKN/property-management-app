@@ -11,8 +11,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.HolidayVillage
+import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.HolidayVillage
+import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,7 +32,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import com.example.team07application.properties.PropertiesScreen
+import com.example.team07application.tenantbills.TenantBillsScreen
 import com.example.team07application.ui.theme.Team07ApplicationTheme
 import com.example.team07application.utilitybills.UtilityBillsListScreen
 import com.example.team07application.utils.Navigator
@@ -55,6 +59,7 @@ class MainActivity : ComponentActivity() {
 enum class ScreenID {
     PROPERTIES,
     UTILITY_BILLS,
+    TENANT_BILLS
 }
 
 data class NavigationComponent(
@@ -76,7 +81,8 @@ data class NavigationComponent(
 
 val navigationList = listOf(
     NavigationComponent("Properties", Icons.Filled.HolidayVillage, Icons.Outlined.HolidayVillage, ScreenID.PROPERTIES),
-    NavigationComponent("Bills", Icons.Filled.Description, Icons.Outlined.Description, ScreenID.UTILITY_BILLS)
+    NavigationComponent("Utility Bills", Icons.Filled.Receipt, Icons.Outlined.Receipt, ScreenID.UTILITY_BILLS),
+    NavigationComponent("Tenant Bills", Icons.Filled.Description, Icons.Outlined.Description, ScreenID.TENANT_BILLS)
 )
 
 
@@ -97,9 +103,13 @@ fun NavigationComponents(
                         ScreenID.PROPERTIES -> navigator.clearTo("Properties", content = {
                             padding -> PropertiesScreen(modifier = Modifier.padding(padding))
                         })
-                        ScreenID.UTILITY_BILLS -> navigator.clearTo("Bills", content = {
+                        ScreenID.UTILITY_BILLS -> navigator.clearTo("Utility Bills", content = {
                             padding ->
                             UtilityBillsListScreen(innerPadding = padding)
+                        })
+                        ScreenID.TENANT_BILLS -> navigator.clearTo("Tenant Bills", content = {
+                            padding ->
+                            TenantBillsScreen(innerPadding = padding)
                         })
                     }
                 },
@@ -119,9 +129,9 @@ val LocalNavigator = staticCompositionLocalOf<Navigator> {
 fun NavigationScaffold() {
     val navigator = LocalNavigator.current
 
-    // Initialise navigator by going to the main properties page
+    // Initialise navigator by going to the tenant bills page
     if (navigator.current == null) {
-        navigator.to("Properties", content = { padding -> PropertiesScreen(modifier = Modifier.padding(padding)) })
+        navigator.to("Tenant Bills", content = { padding -> TenantBillsScreen(innerPadding = padding) })
     }
 
     // This will catch android swipe gestures
