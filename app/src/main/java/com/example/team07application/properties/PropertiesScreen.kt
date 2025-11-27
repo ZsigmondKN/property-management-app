@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,6 +25,10 @@ import com.example.team07application.LocalNavigator
 import com.example.team07application.LocalLocationViewModel
 import android.util.Log
 import androidx.compose.runtime.collectAsState
+import com.example.team07application.relational.property.PropertyWithTenants
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import android.app.AlertDialog
 
 import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
 
@@ -56,9 +61,10 @@ fun PropertiesScreen(modifier: Modifier = Modifier) {
     PropertiesList(
         propertiesWithTenants = propertiesWithTenants,
         onPropertyClick = {
-            navigator.to(it.property.address) {
-                padding -> PropertyScreen(property = it, modifier = Modifier.padding(padding))
-            }
+            navigator.to(
+                it.property.address,
+                content = { padding -> PropertyScreen(property = it, modifier = Modifier.padding(padding)) }
+            )
         },
         modifier = modifier
     )
