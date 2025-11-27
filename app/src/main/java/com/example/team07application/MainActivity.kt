@@ -97,7 +97,6 @@ class MainActivity : ComponentActivity() {
                     LocalLocationViewModel provides locationViewModel
                 ) {
                     NavigationScaffold()
-                    Log.i("PermissionDia", shouldShowPermissionDialog.value.toString())
                     if (shouldShowPermissionDialog.value) {
                         PermissionSettings(
                             context = context,
@@ -114,14 +113,12 @@ class MainActivity : ComponentActivity() {
             GeoLocationService(this, locationViewModel)
         }
         Log.i(this::class.simpleName, "Resume")
-        Log.i("GeoLocationService", geoLocationService.toString())
         geoLocationService?.start()
 
     }
     override fun onPause() {
         super.onPause()
         Log.i(this::class.simpleName, "Pause")
-        Log.i("GeoLocationService", geoLocationService.toString())
         geoLocationService?.stop()
     }
 }

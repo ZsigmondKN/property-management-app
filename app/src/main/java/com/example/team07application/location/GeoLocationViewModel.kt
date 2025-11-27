@@ -50,7 +50,6 @@ class LocationViewModel(application: Application) : AndroidViewModel(application
     }
     fun setLatLon(latitude: Double, longitude: Double) {
         latLon1.value = LatLon(latitude, longitude)
-        Log.i("LocationView", latLon.value.toString())
         saveLocation(latitude, longitude)
         //resetLocation()
     }

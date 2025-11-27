@@ -38,7 +38,6 @@ fun PropertiesScreen(modifier: Modifier = Modifier) {
     val navigator = LocalNavigator.current
     val locationVM = LocalLocationViewModel.current
     val latLon by locationVM.latLon.collectAsState()
-    Log.i("LocationMap", latLon.toString())
 
     var propertiesWithTenants by remember { mutableStateOf<List<PropertyWithTenantsUtilityBillsAndSuppliers>>(emptyList()) }
 
