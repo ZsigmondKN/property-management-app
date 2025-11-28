@@ -26,7 +26,8 @@ import java.time.Instant
 data class TenantBill(
     @ColumnInfo(name = "tenantId") val tenantId: Long,
     @ColumnInfo(name = "billId") val billId: Long,
-    @ColumnInfo(name = "amount") val amount: Int,
+    @ColumnInfo(name = "amount") val amount: Double,
     @ColumnInfo(name = "isPaid") val isPaid: Boolean,
-    @ColumnInfo(name = "datePaid") val datePaid: Instant?
+    @ColumnInfo(name = "datePaid") val datePaid: Instant?,
+    @ColumnInfo(name = "dueDate") val dueDate: Instant?
 )
