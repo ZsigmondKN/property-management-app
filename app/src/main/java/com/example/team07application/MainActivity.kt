@@ -12,8 +12,10 @@ import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.HolidayVillage
 import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.HolidayVillage
+import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -35,6 +37,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.example.team07application.properties.PropertiesScreen
 import com.example.team07application.tenantbills.TenantBillsScreen
+import com.example.team07application.testing.TestingScreen
 import com.example.team07application.ui.theme.Team07ApplicationTheme
 import com.example.team07application.utilitybills.UtilityBillsListScreen
 import com.example.team07application.utils.Navigator
@@ -156,7 +159,8 @@ fun PermissionSettings(context: Context, onDismiss: () -> Unit){
 enum class ScreenID {
     PROPERTIES,
     UTILITY_BILLS,
-    TENANT_BILLS
+    TENANT_BILLS,
+    TESTING
 }
 
 data class NavigationComponent(
@@ -179,7 +183,8 @@ data class NavigationComponent(
 val navigationList = listOf(
     NavigationComponent("Properties", Icons.Filled.HolidayVillage, Icons.Outlined.HolidayVillage, ScreenID.PROPERTIES),
     NavigationComponent("Utility Bills", Icons.Filled.Receipt, Icons.Outlined.Receipt, ScreenID.UTILITY_BILLS),
-    NavigationComponent("Tenant Bills", Icons.Filled.Description, Icons.Outlined.Description, ScreenID.TENANT_BILLS)
+    NavigationComponent("Tenant Bills", Icons.Filled.Description, Icons.Outlined.Description, ScreenID.TENANT_BILLS),
+    NavigationComponent("Testing", Icons.Filled.Science, Icons.Outlined.Science, ScreenID.TESTING)
 )
 
 
@@ -207,6 +212,9 @@ fun NavigationComponents(
                         ScreenID.TENANT_BILLS -> navigator.clearTo("Tenant Bills", content = {
                             padding ->
                             TenantBillsScreen(innerPadding = padding)
+                        })
+                        ScreenID.TESTING -> navigator.clearTo("Testing", content= {
+                                padding -> TestingScreen(innerPadding = padding)
                         })
                     }
                 },
