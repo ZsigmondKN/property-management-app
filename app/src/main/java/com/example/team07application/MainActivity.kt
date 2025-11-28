@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         Log.i(this::class.simpleName, "Pause")
-        Log.i("GeoLocationService", geoLocationService.toString())
+        //Log.i("GeoLocationService", geoLocationService.toString())
         geoLocationService?.stop()
     }
 }
