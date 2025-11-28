@@ -40,7 +40,6 @@ import com.example.team07application.AppDatabase
 import com.example.team07application.R
 import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
 import com.example.team07application.LocalNavigator
-import com.example.team07application.relational.property.PropertyWithTenants
 import kotlinx.coroutines.launch
 
 class PropertyViewModel(app: Application) : AndroidViewModel(app) {
