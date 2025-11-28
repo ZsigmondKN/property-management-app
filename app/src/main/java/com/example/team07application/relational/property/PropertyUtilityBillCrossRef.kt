@@ -2,11 +2,11 @@ package com.example.team07application.relational.property
 
 import androidx.room.Entity
 import androidx.room.ForeignKey
-import com.example.team07application.bills.data.Bill
+import com.example.team07application.utilitybills.data.UtilityBill
 import com.example.team07application.properties.data.Property
 
 @Entity(
-    tableName = "property_bill_cross_ref",
+    tableName = "property_utility_bill_cross_ref",
     primaryKeys = ["propertyId", "billId"],
     foreignKeys = [
         ForeignKey(
@@ -16,14 +16,14 @@ import com.example.team07application.properties.data.Property
             onDelete = ForeignKey.CASCADE
         ),
         ForeignKey(
-            entity = Bill::class,
+            entity = UtilityBill::class,
             parentColumns = ["id"],
             childColumns = ["billId"],
             onDelete = ForeignKey.CASCADE
         )
     ]
 )
-data class PropertyBillCrossRef(
+data class PropertyUtilityBillCrossRef(
     val propertyId: Long,
     val billId: Long
 )

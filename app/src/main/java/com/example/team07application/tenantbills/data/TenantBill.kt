@@ -1,14 +1,14 @@
-package com.example.team07application.relational.bill
+package com.example.team07application.tenantbills.data
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
-import com.example.team07application.bills.data.Bill
+import com.example.team07application.utilitybills.data.UtilityBill
 import com.example.team07application.tenant.data.Tenant
 import java.time.Instant
 
 @Entity(
-    tableName = "tenant_bill_cross_ref",
+    tableName = "tenant_bills",
     primaryKeys = ["tenantId", "billId"],
     foreignKeys = [
         ForeignKey(
@@ -17,16 +17,16 @@ import java.time.Instant
             childColumns = ["tenantId"]
         ),
         ForeignKey(
-            entity = Bill::class,
+            entity = UtilityBill::class,
             parentColumns = ["id"],
             childColumns = ["billId"]
         )
     ]
 )
-data class BillTenantCrossRef(
-    val tenantId: Long,
-    val billId: Long,
-    val share: Double,
-    val isPaid: Boolean,
-    @ColumnInfo(name = "date_paid") val datePaid: Instant?
+data class TenantBill(
+    @ColumnInfo(name = "tenantId") val tenantId: Long,
+    @ColumnInfo(name = "billId") val billId: Long,
+    @ColumnInfo(name = "amount") val amount: Int,
+    @ColumnInfo(name = "isPaid") val isPaid: Boolean,
+    @ColumnInfo(name = "datePaid") val datePaid: Instant?
 )

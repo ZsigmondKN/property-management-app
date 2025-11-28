@@ -8,6 +8,6 @@ data class Tenant(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
     val name: String,
-    val email: String,
-    val phoneNumber: String
+    val email: String?,
+    val phoneNumber: String?
 )

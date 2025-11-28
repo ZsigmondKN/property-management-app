@@ -1,4 +1,4 @@
-package com.example.team07application.bills
+package com.example.team07application.utilitybills
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -7,9 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
 @Composable
-fun BillsScreen(innerPadding: PaddingValues) {
+fun UtilityBillsListScreen(innerPadding: PaddingValues) {
     Text(
         modifier = Modifier.padding(innerPadding),
-        text = "This is the Bills overview screen."
+        text = "This is the utility bills list screen."
     )
 }
