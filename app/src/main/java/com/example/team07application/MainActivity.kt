@@ -34,8 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
-import com.example.team07application.properties.PropertiesScreen
+import com.example.team07application.properties.list.PropertyListScreen
 import com.example.team07application.tenantbills.TenantBillsScreen
 import com.example.team07application.testing.TestingScreen
 import com.example.team07application.ui.theme.Team07ApplicationTheme
@@ -43,20 +42,15 @@ import com.example.team07application.utilitybills.UtilityBillsListScreen
 import com.example.team07application.utils.Navigator
 import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
-import androidx.core.app.ActivityCompat
 import com.example.team07application.location.GeoLocationService
 import com.example.team07application.location.LocationViewModel
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import android.content.Intent
 import android.provider.Settings
 import android.net.Uri
 import android.util.Log
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import android.location.LocationManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
@@ -203,7 +197,7 @@ fun NavigationComponents(
                 onClick = {
                     when (navigation.screenID) {
                         ScreenID.PROPERTIES -> navigator.clearTo("Properties", content = {
-                            padding -> PropertiesScreen(modifier = Modifier.padding(padding))
+                            padding -> PropertyListScreen(modifier = Modifier.padding(padding))
                         })
                         ScreenID.UTILITY_BILLS -> navigator.clearTo("Utility Bills", content = {
                             padding ->
