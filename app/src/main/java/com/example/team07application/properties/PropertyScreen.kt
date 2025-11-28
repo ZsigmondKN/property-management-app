@@ -18,16 +18,24 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -37,12 +45,40 @@ import androidx.compose.ui.unit.sp
 
 import com.example.team07application.R
 import com.example.team07application.relational.property.PropertyWithTenants
+import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
+import com.example.team07application.LocalNavigator
 
 @Composable
 fun PropertyScreen(
-    property: PropertyWithTenants,
+    property: PropertyWithTenantsUtilityBillsAndSuppliers,
     modifier: Modifier = Modifier
 ) {
+    val navigator = LocalNavigator.current
+    var showEditDialog by remember { mutableStateOf(false) }
+
+    // Register top button when this composable composes, and clear on dispose
+    DisposableEffect(Unit) {
+        navigator.updateTopButton(
+            topButtonIcon = { Icon(Icons.Filled.Edit, contentDescription = "Edit") },
+            topButtonAction = { showEditDialog = true }
+        )
+        onDispose {
+            navigator.clearTopButton()
+        }
+    }
+
+    // Compose AlertDialog for edit action
+    if (showEditDialog) {
+        AlertDialog(
+            onDismissRequest = { showEditDialog = false },
+            title = { Text("Edit") },
+            text = { Text("Edit") },
+            confirmButton = {
+                TextButton(onClick = { showEditDialog = false }) { Text("OK") }
+            }
+        )
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -54,7 +90,7 @@ fun PropertyScreen(
 }
 
 @Composable
-fun PropertyDetails(property: PropertyWithTenants) {
+fun PropertyDetails(property: PropertyWithTenantsUtilityBillsAndSuppliers) {
     Column(
         modifier = Modifier
             .padding(20.dp)

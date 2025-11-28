@@ -24,14 +24,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.team07application.AppDatabase
 import com.example.team07application.LocalNavigator
-import com.example.team07application.map.MapboxMapEmbed
-import com.example.team07application.relational.property.PropertyWithTenants
+import com.example.team07application.LocalLocationViewModel
+import androidx.compose.runtime.collectAsState
+import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
 
 @Composable
 fun PropertiesScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
-    var propertiesWithTenants by remember { mutableStateOf<List<PropertyWithTenants>>(emptyList()) }
+    val locationVM = LocalLocationViewModel.current
+    val latLon by locationVM.latLon.collectAsState()
+
+    var propertiesWithTenants by remember { mutableStateOf<List<PropertyWithTenantsUtilityBillsAndSuppliers>>(emptyList()) }
 
     // This is an example of calling the DAO to access the database.
     // We will replace this with a ViewModel later.
@@ -42,38 +46,30 @@ fun PropertiesScreen(modifier: Modifier = Modifier) {
         // For each property, load its tenants relation.
         // mapNotNull to skip any missing relations.
         val list = props.mapNotNull { prop ->
-            db.propertyDao().getPropertyWithTenants(prop.id)
+            db.propertyDao().getPropertyWithTenantsUtilityBillsAndSuppliers(prop.id)
         }
         propertiesWithTenants = list
     }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        // Map embed
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(300.dp)
-        ) {
-            MapboxMapEmbed()
-        }
 
-        // Properties list below the map
-        PropertiesList(
-            propertiesWithTenants = propertiesWithTenants,
-            onPropertyClick = {
-                navigator.to(it.property.address) {
-                    padding -> PropertyScreen(property = it, modifier = Modifier.padding(padding))
-                }
-            },
-            modifier = Modifier.weight(1f)
-        )
-    }
+
+    PropertiesList(
+        propertiesWithTenants = propertiesWithTenants,
+        onPropertyClick = {
+            navigator.to(
+                it.property.address,
+                content = { padding -> PropertyScreen(property = it, modifier = Modifier.padding(padding)) }
+            )
+        },
+        modifier = modifier
+    )
+
 }
 
 @Composable
 fun PropertiesList(
-    propertiesWithTenants: List<PropertyWithTenants>,
-    onPropertyClick: (PropertyWithTenants) -> Unit,
+    propertiesWithTenants: List<PropertyWithTenantsUtilityBillsAndSuppliers>,
+    onPropertyClick: (PropertyWithTenantsUtilityBillsAndSuppliers) -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(modifier = modifier) {
