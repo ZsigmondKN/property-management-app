@@ -1,5 +1,6 @@
 package com.example.team07application.properties
 
+import android.app.Application
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -9,52 +10,63 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBox
-import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.MailOutline
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.team07application.AppDatabase
 
 import com.example.team07application.R
-import com.example.team07application.relational.property.PropertyWithTenants
 import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
 import com.example.team07application.LocalNavigator
+import com.example.team07application.relational.property.PropertyWithTenants
+import kotlinx.coroutines.launch
+
+class PropertyViewModel(app: Application) : AndroidViewModel(app) {
+    private val propertyDao = AppDatabase.getDatabase(app.applicationContext).propertyDao()
+    var propertyDetails  by mutableStateOf<PropertyWithTenantsUtilityBillsAndSuppliers?>(null)
+        private set
+    fun loadPropertyDetails(propertyId: Long) {
+        viewModelScope.launch {
+            propertyDetails  = propertyDao.getPropertyWithTenantsUtilityBillsAndSuppliers(propertyId)
+        }
+    }
+}
 
 @Composable
 fun PropertyScreen(
-    property: PropertyWithTenantsUtilityBillsAndSuppliers,
-    modifier: Modifier = Modifier
+    propertyWithTenantsUtilityBillsAndSuppliers: PropertyWithTenantsUtilityBillsAndSuppliers,
+    propertyId: Long,
+    propertyViewModel: PropertyViewModel,
+    modifier: Modifier = Modifier,
 ) {
     val navigator = LocalNavigator.current
     var showEditDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(propertyId) {
+        propertyViewModel.loadPropertyDetails(propertyId)
+    }
 
     // Register top button when this composable composes, and clear on dispose
     DisposableEffect(Unit) {
@@ -84,13 +96,14 @@ fun PropertyScreen(
             .fillMaxSize()
             .background(color = MaterialTheme.colorScheme.background)
     ) {
-        PropertyDetails(property)
-        ButtonOptions()
+        PropertyDetails(propertyWithTenantsUtilityBillsAndSuppliers)
     }
 }
 
 @Composable
-fun PropertyDetails(property: PropertyWithTenantsUtilityBillsAndSuppliers) {
+fun PropertyDetails(
+    propertyWithTenantsUtilityBillsAndSuppliers: PropertyWithTenantsUtilityBillsAndSuppliers
+) {
     Column(
         modifier = Modifier
             .padding(20.dp)
@@ -100,18 +113,27 @@ fun PropertyDetails(property: PropertyWithTenantsUtilityBillsAndSuppliers) {
             modifier = Modifier
                 .height(160.dp)
         ) {
-            PropertyAddress(postcode = property.property.postcode, modifier = Modifier.weight(0.4f))
+            PropertyAddress(
+                propertyWithTenantsUtilityBillsAndSuppliers = propertyWithTenantsUtilityBillsAndSuppliers,
+                modifier = Modifier.weight(0.4f),
+            )
             PropertyPicture(modifier = Modifier.weight(0.6f))
         }
+        Spacer(modifier = Modifier.height(20.dp))
+
+        PropertyAccessInstructions(propertyWithTenantsUtilityBillsAndSuppliers)
     }
 }
 
 @Composable
-fun PropertyAddress(postcode: String, modifier: Modifier = Modifier) {
+fun PropertyAddress(
+    propertyWithTenantsUtilityBillsAndSuppliers: PropertyWithTenantsUtilityBillsAndSuppliers,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier.fillMaxHeight(),
     ) {
-        Text(postcode, fontSize = 22.sp, color = MaterialTheme.colorScheme.onBackground)
+        Text(propertyWithTenantsUtilityBillsAndSuppliers.property.postcode, fontSize = 22.sp, color = MaterialTheme.colorScheme.onBackground)
         Spacer(modifier = Modifier.height(5.dp))
         Button(
             onClick = { /* Handle click */ },
@@ -125,30 +147,6 @@ fun PropertyAddress(postcode: String, modifier: Modifier = Modifier) {
                 Text("Map")
             }
         )
-        Button(
-            onClick = { /* Handle click */ },
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            shape = RoundedCornerShape(12.dp),
-            content = {
-                Icon(
-                    imageVector = Icons.Filled.Info,
-                    contentDescription = "Directions"
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Directions")
-            }
-        )
-//        AlertDialog(
-//            onDismissRequest = { /* Handle click */ },
-//            title = { Text("Directions to Property") },
-//            text = { DirectionToProperty() },
-//            confirmButton = {
-//                TextButton(onClick = { /* Handle click */ }) {
-//                    Text("Close")
-//                }
-//            },
-//            shape = RoundedCornerShape(16.dp)
-//        )
     }
 }
 
@@ -162,86 +160,13 @@ fun PropertyPicture(modifier: Modifier = Modifier) {
     )
 }
 
-//@Composable
-//fun DirectionToProperty() {
-//    Text(
-//        text = "The property is located at the turn in the road with a slight elevation and a low " +
-//                "stone wall. \n\nCommunal parking available.",
-//        color = MaterialTheme.colorScheme.onBackground,
-//        fontSize = 18.sp
-//    )
-//}
-
 @Composable
-fun ButtonOptions() {
-    Column(
-        modifier = Modifier
-            .background(MaterialTheme.colorScheme.secondaryContainer)
-            .padding(20.dp)
-            .fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(15.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth()
-                .weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(15.dp)
-        ) {
-            ButtonOption(
-                text = "View Tenants",
-                modifier = Modifier.weight(1f),
-                icon = Icons.Filled.Person
-            )
-            ButtonOption(
-                text = "Email Tenants",
-                modifier = Modifier.weight(1f),
-                icon = Icons.Filled.MailOutline
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth()
-                .weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(15.dp)
-        ) {
-            ButtonOption(
-                text = "View Utilities",
-                modifier = Modifier.weight(1f),
-                icon = Icons.Filled.Build
-            )
-            ButtonOption(
-                text = "View Bills",
-                modifier = Modifier.weight(1f),
-                icon = Icons.Filled.AccountBox
-            )
-        }
-    }
-}
-
-@Composable
-fun ButtonOption(text: String, modifier: Modifier = Modifier, icon: ImageVector) {
-    Button(
-        onClick = { /* TODO */ },
-        modifier = modifier.fillMaxSize(),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.onSecondaryContainer
-        ),
-        shape = RoundedCornerShape(12.dp),
-        contentPadding = PaddingValues(vertical = 12.dp)
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(
-                imageVector = icon,
-                modifier = Modifier.size(50.dp),
-                contentDescription = "Edit property page"
-            )
-            Spacer(modifier = Modifier.height(5.dp))
-            Text(
-                text = text,
-                color = MaterialTheme.colorScheme.onSecondary,
-                fontSize = 16.sp
-            )
-        }
+fun PropertyAccessInstructions(propertyWithTenantsUtilityBillsAndSuppliers: PropertyWithTenantsUtilityBillsAndSuppliers) {
+    propertyWithTenantsUtilityBillsAndSuppliers.property.accessInstructions?.let {
+        Text(
+            text = it,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onBackground
+        )
     }
 }

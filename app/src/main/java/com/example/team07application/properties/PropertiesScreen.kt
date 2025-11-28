@@ -29,60 +29,74 @@ import com.example.team07application.relational.property.PropertyWithTenants
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import android.app.AlertDialog
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
+import kotlinx.coroutines.launch
+
+class PropertiesViewModel(app: Application) : AndroidViewModel(app) {
+    private val propertyDao = AppDatabase.getDatabase(app.applicationContext).propertyDao()
+
+    var propertyWithTenantsUtilityBillsAndSuppliers = mutableStateOf<List<PropertyWithTenantsUtilityBillsAndSuppliers>>(emptyList())
+        private set
+
+    init {
+        loadProperties()
+    }
+
+    private fun loadProperties() {
+        viewModelScope.launch {
+            val props = propertyDao.getAllProperties()
+            val list = props.mapNotNull { propertyDao.getPropertyWithTenantsUtilityBillsAndSuppliers(it.id) }
+            propertyWithTenantsUtilityBillsAndSuppliers.value = list
+        }
+    }
+}
 
 @Composable
 fun PropertiesScreen(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
     val navigator = LocalNavigator.current
-    val locationVM = LocalLocationViewModel.current
-    val latLon by locationVM.latLon.collectAsState()
 
-    var propertiesWithTenants by remember { mutableStateOf<List<PropertyWithTenantsUtilityBillsAndSuppliers>>(emptyList()) }
-
-    // This is an example of calling the DAO to access the database.
-    // We will replace this with a ViewModel later.
-    // TODO: Remove me
-    LaunchedEffect(Unit) {
-        val db = AppDatabase.getDatabase(context)
-        val props = db.propertyDao().getAllProperties()
-        // For each property, load its tenants relation.
-        // mapNotNull to skip any missing relations.
-        val list = props.mapNotNull { prop ->
-            db.propertyDao().getPropertyWithTenantsUtilityBillsAndSuppliers(prop.id)
-        }
-        propertiesWithTenants = list
-    }
-
-
+    val propertiesViewModel = viewModel<PropertiesViewModel>()
+    val propertyWithTenantsUtilityBillsAndSuppliers = propertiesViewModel.propertyWithTenantsUtilityBillsAndSuppliers.value
 
     PropertiesList(
-        propertiesWithTenants = propertiesWithTenants,
+        propertyWithTenantsUtilityBillsAndSuppliers = propertyWithTenantsUtilityBillsAndSuppliers,
+//        onPropertyClick = {
+//            navigator.to(it.property.address) { padding ->
+//                PropertyScreen(
+//                    propertyWithTenantsUtilityBillsAndSuppliers = it,
+//                    propertyViewModel = viewModel<PropertyViewModel>(),
+//                    propertyId = it.property.id,
+//                    modifier = Modifier.padding(padding)
+//                )
+//            }
+//        },
         onPropertyClick = {
             navigator.to(
                 it.property.address,
                 content = { padding -> PropertyScreen(property = it, modifier = Modifier.padding(padding)) }
             )
-        },
         modifier = modifier
     )
-
 }
 
 @Composable
 fun PropertiesList(
-    propertiesWithTenants: List<PropertyWithTenantsUtilityBillsAndSuppliers>,
+    propertyWithTenantsUtilityBillsAndSuppliers: List<PropertyWithTenantsUtilityBillsAndSuppliers>,
     onPropertyClick: (PropertyWithTenantsUtilityBillsAndSuppliers) -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(modifier = modifier) {
-        if (propertiesWithTenants.isEmpty()) {
+        if (propertyWithTenantsUtilityBillsAndSuppliers.isEmpty()) {
             item {
                 Text(text = "No properties found", modifier = Modifier.padding(16.dp))
             }
         } else {
-            items(propertiesWithTenants) { pwt ->
+            items(propertyWithTenantsUtilityBillsAndSuppliers) { pwt ->
                 Button(
                     modifier = Modifier
                         .fillMaxWidth()
