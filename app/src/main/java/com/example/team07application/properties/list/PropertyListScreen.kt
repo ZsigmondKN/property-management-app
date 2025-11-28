@@ -1,4 +1,4 @@
-package com.example.team07application.properties
+package com.example.team07application.properties.list
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,56 +11,36 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.team07application.AppDatabase
 import com.example.team07application.LocalNavigator
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.team07application.properties.property.PropertyScreen
+import com.example.team07application.properties.property.PropertyViewModel
 
 import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
-import kotlinx.coroutines.launch
-
-class PropertiesViewModel(app: Application) : AndroidViewModel(app) {
-    private val propertyDao = AppDatabase.getDatabase(app.applicationContext).propertyDao()
-
-    var propertyWithTenantsUtilityBillsAndSuppliers = mutableStateOf<List<PropertyWithTenantsUtilityBillsAndSuppliers>>(emptyList())
-        private set
-
-    init {
-        loadProperties()
-    }
-
-    private fun loadProperties() {
-        viewModelScope.launch {
-            val props = propertyDao.getAllProperties()
-            val list = props.mapNotNull { propertyDao.getPropertyWithTenantsUtilityBillsAndSuppliers(it.id) }
-            propertyWithTenantsUtilityBillsAndSuppliers.value = list
-        }
-    }
-}
 
 @Composable
-fun PropertiesScreen(modifier: Modifier = Modifier) {
+fun PropertyListScreen(modifier: Modifier = Modifier) {
     val navigator = LocalNavigator.current
 
-    val propertiesViewModel = viewModel<PropertiesViewModel>()
+    val propertyListViewModel = viewModel<PropertyListViewModel>()
     val propertyWithTenantsUtilityBillsAndSuppliers =
-        propertiesViewModel.propertyWithTenantsUtilityBillsAndSuppliers.value
+        propertyListViewModel.propertyWithTenantsUtilityBillsAndSuppliers.value
 
-    PropertiesList(
+    PropertyList(
         propertyWithTenantsUtilityBillsAndSuppliers = propertyWithTenantsUtilityBillsAndSuppliers,
         onPropertyClick = {
             navigator.to(
                 it.property.address,
-                content = { padding -> PropertyScreen(
-                    propertyWithTenantsUtilityBillsAndSuppliers = it,
-                    propertyViewModel = viewModel<PropertyViewModel>(),
-                    propertyId = it.property.id,
-                    modifier = Modifier.padding(padding)) }
+                content = { padding ->
+                    PropertyScreen(
+                        propertyWithTenantsUtilityBillsAndSuppliers = it,
+                        propertyViewModel = viewModel<PropertyViewModel>(),
+                        propertyId = it.property.id,
+                        modifier = Modifier.padding(padding)
+                    )
+                }
             )
         },
         modifier = modifier
@@ -68,7 +48,7 @@ fun PropertiesScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun PropertiesList(
+fun PropertyList(
     propertyWithTenantsUtilityBillsAndSuppliers: List<PropertyWithTenantsUtilityBillsAndSuppliers>,
     onPropertyClick: (PropertyWithTenantsUtilityBillsAndSuppliers) -> Unit,
     modifier: Modifier = Modifier

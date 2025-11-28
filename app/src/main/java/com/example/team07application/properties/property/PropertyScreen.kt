@@ -1,6 +1,5 @@
-package com.example.team07application.properties
+package com.example.team07application.properties.property
 
-import android.app.Application
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -33,26 +32,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
-import com.example.team07application.AppDatabase
 
 import com.example.team07application.R
 import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
 import com.example.team07application.LocalNavigator
-import kotlinx.coroutines.launch
-
-class PropertyViewModel(app: Application) : AndroidViewModel(app) {
-    private val propertyDao = AppDatabase.getDatabase(app.applicationContext).propertyDao()
-    var propertyDetails  by mutableStateOf<PropertyWithTenantsUtilityBillsAndSuppliers?>(null)
-        private set
-    fun loadPropertyDetails(propertyId: Long) {
-        viewModelScope.launch {
-            propertyDetails  = propertyDao.getPropertyWithTenantsUtilityBillsAndSuppliers(propertyId)
-        }
-    }
-}
-
 @Composable
 fun PropertyScreen(
     propertyWithTenantsUtilityBillsAndSuppliers: PropertyWithTenantsUtilityBillsAndSuppliers,
