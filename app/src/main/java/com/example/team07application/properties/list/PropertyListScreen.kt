@@ -1,8 +1,11 @@
 package com.example.team07application.properties.list
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -18,6 +21,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.team07application.properties.property.PropertyScreen
 import com.example.team07application.properties.property.PropertyViewModel
 
+import com.example.team07application.LocalLocationViewModel
+import androidx.compose.runtime.collectAsState
 import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
 
 @Composable
