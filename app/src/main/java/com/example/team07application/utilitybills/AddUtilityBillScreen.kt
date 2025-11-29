@@ -12,7 +12,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import java.time.Instant
 import com.example.team07application.LocalNavigator
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -78,7 +77,7 @@ fun AddUtilityBillScreen(
             onExpandedChange = { expandedSupplier = !expandedSupplier }
         ) {
             TextField(
-                value = availableSuppliers.firstOrNull { it.first == viewModel.supplierId }?.second
+                value = availableSuppliers.firstOrNull { it.first == viewModel.utilitySupplierId }?.second
                     ?: "Select Supplier",
                 onValueChange = {},
                 label = { Text("Utility Supplier") },
@@ -96,7 +95,7 @@ fun AddUtilityBillScreen(
                     DropdownMenuItem(
                         text = { Text(label) },
                         onClick = {
-                            viewModel.supplierId = id
+                            viewModel.utilitySupplierId = id
                             expandedSupplier = false
                         }
                     )

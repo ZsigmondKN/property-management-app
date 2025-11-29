@@ -11,7 +11,7 @@ data class UtilityBill(
     val propertyId: Long,
     val amount: Double,
     val utilitySupplierId: Long,
-    val issueDate: Instant,
+    val issueDate: Instant?,
     val remindMeDate: Instant?,
     val imageAttachmentPath: String?
 )
