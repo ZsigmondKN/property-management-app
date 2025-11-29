@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
+import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
 import com.example.team07application.tenantbills.data.TenantBill
 
 @Dao
@@ -19,6 +20,10 @@ interface UtilityBillDao {
 
     @Query("SELECT * FROM utility_bills WHERE id = :id")
     suspend fun getBillById(id: Long): UtilityBill?
+
+    @Transaction
+    @Query("SELECT * FROM utility_bills")
+    suspend fun getAllBillsWithTenants(): List<UtilityBillWithTenantsBills>
 
     @Transaction
     @Query("SELECT * FROM utility_bills WHERE id = :id")

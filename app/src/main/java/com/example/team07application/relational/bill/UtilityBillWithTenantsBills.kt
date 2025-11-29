@@ -6,9 +6,17 @@ import androidx.room.Relation
 import com.example.team07application.utilitybills.data.UtilityBill
 import com.example.team07application.tenant.data.Tenant
 import com.example.team07application.tenantbills.data.TenantBill
+import com.example.team07application.utilitysuppliers.data.UtilitySupplier
 
 data class UtilityBillWithTenantsBills(
     @Embedded val bill: UtilityBill,
+
+    @Relation(
+        parentColumn = "utilitySupplierId",
+        entityColumn = "id"
+    )
+    val utilitySupplier: UtilitySupplier,
+
     @Relation(
         parentColumn = "id",
         entityColumn = "id",
