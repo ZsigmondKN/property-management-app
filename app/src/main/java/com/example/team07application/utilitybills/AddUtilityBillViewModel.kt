@@ -1,5 +1,8 @@
 package com.example.team07application.utilitybills
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.team07application.utilitybills.data.UtilityBill
@@ -8,13 +11,12 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 
 class AddUtilityBillViewModel(private val dao: UtilityBillDao) : ViewModel() {
-    var propertyId: Long? = null
-    var supplierId: Long? = null
-    var amount: String = ""
-    var issueDate: Instant = Instant.now()
-
-    var remindMeDate: Instant? = null
-    var imageAttachmentPath: String? = null
+    var propertyId by mutableStateOf<Long?>(null)
+    var utilitySupplierId by mutableStateOf<Long?>(null)
+    var amount by mutableStateOf("")
+    var issueDate: Instant? by mutableStateOf(Instant.now())
+    var remindMeDate by mutableStateOf<Instant?>(null)
+    var imageAttachmentPath by mutableStateOf<String?>(null)
 
     fun setPrefilledProperty(id: Long?) {
         if (id != null && propertyId == null) {
@@ -22,10 +24,9 @@ class AddUtilityBillViewModel(private val dao: UtilityBillDao) : ViewModel() {
         }
     }
     fun isValid(): Boolean {
-        return !amount.isBlank() &&
-                amount.toDoubleOrNull() != null &&
-                propertyId != null &&
-                supplierId != null
+        return propertyId != null &&
+                utilitySupplierId != null &&
+                amount.toDoubleOrNull() != null
     }
 
     fun save(onSaved: () -> Unit) {
@@ -33,7 +34,7 @@ class AddUtilityBillViewModel(private val dao: UtilityBillDao) : ViewModel() {
 
         val bill = UtilityBill(
             propertyId = propertyId!!,
-            utilitySupplierId = supplierId!!,
+            utilitySupplierId = utilitySupplierId!!,
             amount = amount.toDouble(),
             issueDate = issueDate,
             remindMeDate = remindMeDate,
