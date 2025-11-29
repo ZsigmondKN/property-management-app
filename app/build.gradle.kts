@@ -90,5 +90,4 @@ dependencies {
 
     implementation(libs.mapbox.maps)
     implementation(libs.mapbox.maps.compose)
-//    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
 }
