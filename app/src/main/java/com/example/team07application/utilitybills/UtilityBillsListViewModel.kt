@@ -32,6 +32,10 @@ class BillsViewModel(app: Application) : AndroidViewModel(app) {
 
     // load bills
     init {
+        loadBills()
+    }
+
+    fun loadBills() {
         viewModelScope.launch {
             allBills = billDao.getAllBillsWithTenants()
             updateBillsState()
