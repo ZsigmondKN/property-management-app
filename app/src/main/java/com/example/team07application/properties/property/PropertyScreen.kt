@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -65,7 +66,7 @@ fun PropertyScreen(
     if (showEditDialog) {
         AlertDialog(
             onDismissRequest = { showEditDialog = false },
-            title = { Text("Edit") },
+            title = { Text("Edit Property") },
             text = { Text("Edit") },
             confirmButton = {
                 TextButton(onClick = { showEditDialog = false }) { Text("OK") }
@@ -104,6 +105,7 @@ fun PropertyDetails(
         Spacer(modifier = Modifier.height(20.dp))
 
         PropertyAccessInstructions(propertyWithTenantsUtilityBillsAndSuppliers)
+        PropertyTenantsList(propertyWithTenantsUtilityBillsAndSuppliers)
     }
 }
 
@@ -144,11 +146,28 @@ fun PropertyPicture(modifier: Modifier = Modifier) {
 
 @Composable
 fun PropertyAccessInstructions(propertyWithTenantsUtilityBillsAndSuppliers: PropertyWithTenantsUtilityBillsAndSuppliers) {
-    propertyWithTenantsUtilityBillsAndSuppliers.property.accessInstructions?.let {
-        Text(
-            text = it,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onBackground
-        )
+    val accessInstructions = propertyWithTenantsUtilityBillsAndSuppliers.property.accessInstructions
+    if (!accessInstructions.isNullOrBlank()) {
+        Text(text = "Property Access Instructions", textDecoration = TextDecoration.Underline)
+        Text(accessInstructions)
     }
+}
+
+@Composable
+fun EditPropertyAccessInstructions() {
+
+}
+
+@Composable
+fun PropertyTenantsList(propertyWithTenantsUtilityBillsAndSuppliers: PropertyWithTenantsUtilityBillsAndSuppliers) {
+    val tenants = propertyWithTenantsUtilityBillsAndSuppliers.tenants.joinToString("\n") { it.name }
+    if (tenants.isNotBlank()) {
+        Text(text = "Tenants:", textDecoration = TextDecoration.Underline)
+        Text(tenants)
+    }
+}
+
+@Composable
+fun EditPropertyTenantsList() {
+    
 }
