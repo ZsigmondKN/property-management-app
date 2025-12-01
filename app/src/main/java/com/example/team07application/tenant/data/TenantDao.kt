@@ -3,6 +3,7 @@ package com.example.team07application.tenant.data
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import com.example.team07application.relational.bill.TenantWithTenantBills
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -16,4 +17,7 @@ interface TenantDao {
 
     @Query("SELECT * FROM tenants WHERE id = :id")
     suspend fun getTenantById(id: Long): Tenant?
+
+    @Query("SELECT * FROM tenants")
+    suspend fun getTenantsWithBills(): List<TenantWithTenantBills>
 }
