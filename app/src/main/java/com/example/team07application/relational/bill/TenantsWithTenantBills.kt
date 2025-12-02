@@ -6,16 +6,12 @@ import androidx.room.Relation
 import com.example.team07application.tenant.data.Tenant
 import com.example.team07application.tenantbills.data.TenantBill
 
-data class TenantWithTenantBills (
+data class TenantWithTenantBills(
     @Embedded val tenant: Tenant,
+
     @Relation(
         parentColumn = "id",
-        entityColumn = "id",
-        associateBy = Junction(
-            value = TenantBill::class,
-            parentColumn = "tenantId",
-            entityColumn = "tenantBillId"
-        )
+        entityColumn = "tenantId"
     )
     val tenantBills: List<TenantBill>
 )

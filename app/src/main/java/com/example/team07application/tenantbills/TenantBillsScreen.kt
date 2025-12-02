@@ -22,7 +22,13 @@ import androidx.compose.ui.unit.dp
 import com.example.team07application.AppDatabase
 import com.example.team07application.LocalNavigator
 import android.app.Application
+import android.util.Log
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Card
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.AndroidViewModel
 import com.example.team07application.relational.bill.TenantWithTenantBills
 import androidx.lifecycle.viewModelScope
@@ -58,14 +64,16 @@ fun TenantBillsScreen(innerPadding: PaddingValues, modifier: Modifier = Modifier
     val tenantsViewModel = viewModel<TenantsViewModel>()
     val tenantsWithTenantBills = tenantsViewModel.tenantsWithTenantBills.value
 
-    /*TenantList(
+    TenantList(
         tenantWithTenantBills = tenantsWithTenantBills,
-        modifier = modifier
-    )*/
+        modifier = modifier.padding(innerPadding)
+    )
 
 }
 
-/*@Composable
+
+
+@Composable
 fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Modifier = Modifier){
     LazyColumn(modifier = modifier) {
         if (tenantWithTenantBills.isEmpty()) {
@@ -74,28 +82,51 @@ fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Mod
             }
         } else {
             items(tenantWithTenantBills) { pwt ->
-                Box(
+                Card(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(20.dp, 10.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    contentAlignment = TODO(),
-                    propagateMinConstraints = TODO(),
+                    shape = RoundedCornerShape(16.dp)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text(text = pwt.property.address)
 
-                        if (pwt.tenants.isEmpty()) {
-                            Text(text = "No tenants", modifier = Modifier.padding(top = 4.dp))
-                        } else {
-                            // list tenant names under the property
-                            pwt.tenants.forEach { tenant ->
-                                Text(
-                                    text = "- ${tenant.name}",
-                                    modifier = Modifier.padding(start = 8.dp, top = 2.dp)
-                                )
+                        // Tenant name
+                        Text(
+                            text = pwt.tenant.name,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        // Only show bills section if bills exist
+                        if (pwt.tenantBills.isNotEmpty()) {
+
+                            val unpaidCount = pwt.tenantBills.count { !it.isPaid }
+                            val paidCount = pwt.tenantBills.count { it.isPaid }
+                            val totalCount = pwt.tenantBills.size
+
+                            Box(
+                                modifier = Modifier
+                                    .padding(top = 12.dp)
+                            ) {
+                                Row(modifier = Modifier.padding(8.dp)) {
+
+                                    Column {
+                                        Text(
+                                            text = "Total Bills: $totalCount",
+                                            modifier = Modifier.padding(bottom = 4.dp)
+                                        )
+                                        Text(
+                                            text = "Unpaid Bills: $unpaidCount",
+                                            modifier = Modifier.padding(bottom = 4.dp)
+                                        )
+                                    }
+                                }
                             }
+                        } else {
+                            // No bills
+                            Text(
+                                text = "No bills assigned",
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
                         }
                     }
                 }
@@ -103,4 +134,4 @@ fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Mod
             }
         }
     }
-}*/
+}
