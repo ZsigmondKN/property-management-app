@@ -12,11 +12,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -31,20 +35,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
+import com.mapbox.maps.extension.style.style
 import kotlin.math.roundToInt
 
 @Composable
 fun IndividualUtilityBillScreen(
     innerPadding: PaddingValues,
-    billWithTenants: UtilityBillWithTenantsBills
+    billWithTenants: UtilityBillWithTenantsBills,
+    onSaveTenantAmounts: (UtilityBillWithTenantsBills, Map<Long, Double>) -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(innerPadding)
-    ){
+    ) {
         UtilityBillInfo(billWithTenants)
-        TenantSlidersSection(billWithTenants)
+        TenantSlidersSection(
+            billWithTenants,
+            onSaveClick = { amountsPerTenant ->
+                onSaveTenantAmounts(billWithTenants, amountsPerTenant)
+            }
+        )
+
 
     }
 }
@@ -61,28 +73,33 @@ fun UtilityBillInfo(
             .fillMaxWidth()
             .padding(16.dp)
     ) {
-        Row() {
-            Column {
-                OutlinedTextField(
-                    value = "£${"%,.2f".format(bill.amount)}",
-                    onValueChange = {},
-                    enabled = true,
-                    readOnly = true,
-                    label = { Text("Amount" ) }
-                )
-                OutlinedTextField(
-                    value = supplier.name,
-                    onValueChange = {},
-                    enabled = true,
-                    readOnly = true,
-                    label = { Text("Supplier" ) }
-                )
-            }
+        // Bill Amount & Supplier
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = "£${"%,.2f".format(bill.amount)}",
+                onValueChange = {},
+                enabled = true,
+                readOnly = true,
+                label = { Text("Amount" ) },
+                modifier = Modifier
+                    .weight(1f)
+            )
+            Spacer(modifier = Modifier.width(16.dp))
+            OutlinedTextField(
+                value = supplier.name,
+                onValueChange = {},
+                enabled = true,
+                readOnly = true,
+                label = { Text("Supplier" ) },
+                modifier = Modifier
+                    .weight(1f)
+            )
 
         }
     }
-
-
 }
 
 @Composable
@@ -93,89 +110,122 @@ fun TenantSlider(
     onPercentageChange: (Float) -> Unit,
     onAddDueDateClick: () -> Unit,
     onRemove: () -> Unit,
+    readOnly: Boolean,
     modifier: Modifier = Modifier
 ) {
-    var bill = billWithTenants.bill
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        horizontalAlignment = Alignment.Start
+    val bill = billWithTenants.bill
+    Card(
+        modifier = Modifier
+            .padding(vertical = 8.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ){
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding( 8.dp),
+            horizontalAlignment = Alignment.Start
+        ) {
             Row(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = "Remove tenant",
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier
-                        .clickable{ onRemove() }
-                        .padding(end = 4.dp)
-                )
-                Text(
-                    text = tenantName,
-                    style = MaterialTheme.typography.bodyMedium
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (!readOnly) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Remove tenant",
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier
+                                .clickable { onRemove() }
+                                .padding(end = 4.dp)
+                        )
+                    }
+                    Text(
+                        text = tenantName,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+
+                OutlinedTextField(
+                    value = "£${"%,.2f".format(bill.amount * (percentage / 100))}",
+                    onValueChange = {},
+                    enabled = false,
+                    readOnly = true,
+                    label = { Text("Amount") },
+                    modifier = Modifier.width(110.dp)
                 )
             }
 
-            OutlinedTextField(
-                value = "£${"%,.2f".format(bill.amount*(percentage/100))}",
-                onValueChange = {},
-                enabled = true,
-                readOnly = false,
-                label = { Text("Amount" ) },
-                modifier = Modifier.width(110.dp)
-            )
-        }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Slider(
+                    value = percentage,
+                    onValueChange = onPercentageChange,
+                    valueRange = 0f..100f,
+                    steps = 99,
+                    enabled = !readOnly,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = "${percentage.roundToInt()}%",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                )
+            }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Slider(
-                value = percentage,
-                onValueChange = onPercentageChange,
-                valueRange = 0f..100f,
-                steps = 99,
-                modifier = Modifier.weight(1f)
-            )
             Text(
-                text = "${percentage.roundToInt()}%",
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(horizontal = 8.dp)
-            )
+                text = "Add due date",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .padding(top = 4.dp)
+                    .let { base ->
+                        if (readOnly) base else base.clickable { onAddDueDateClick }
+                    },
+
+
+                )
         }
-
-        Text(
-            text = "Add due date",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .padding(top = 4.dp)
-                .clickable { onAddDueDateClick() },
-
-
-        )
     }
 }
 
 
 @Composable
 fun TenantSlidersSection(
-    billWithTenants: UtilityBillWithTenantsBills
+    billWithTenants: UtilityBillWithTenantsBills,
+    onSaveClick: (Map<Long, Double>) -> Unit
 ) {
+    val bill = billWithTenants.bill
     val tenants = billWithTenants.tenants
+    val tenantBills = billWithTenants.tenantBills
+    val billId = bill.id
 
-    var selectedTenantId by remember(tenants) {mutableStateOf<List<Long>>(emptyList())}
-    var percentages by remember(tenants) { mutableStateOf<Map<Long, Float>>(emptyMap()) }
+    val hasExistingShares = tenantBills.isNotEmpty()
+
+    var selectedTenantId by remember(billId) {
+        mutableStateOf(
+            tenantBills.map { it.tenantId }
+        )
+    }
+    var percentages by remember(billId) {
+        mutableStateOf(
+            if (tenantBills.isEmpty() || bill.amount == 0.0) {
+                emptyMap()
+            } else {
+                val raw = tenantBills.associate {tb ->
+                    val pct = (tb.amount / bill.amount) * 100.0
+                    tb.tenantId to pct.toFloat()
+                }
+                normaliseTo100(raw)
+            }
+        )
+    }
     var isMenuOpen by remember {mutableStateOf(false)}
 
     val remainingTenants = tenants.filter { it.id !in selectedTenantId.toSet()}
@@ -206,13 +256,24 @@ fun TenantSlidersSection(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            if (remainingTenants.isNotEmpty()) {
-                Box(
-
-                ) {
+            if (!hasExistingShares && remainingTenants.isNotEmpty()) {
+                Box {
                     Button(
-                        onClick = { isMenuOpen = true }
+                        onClick = {
+                            val allTenantIds = tenants.map { it.id }
+                            selectedTenantId = allTenantIds
+
+                            val equalShare =
+                                allTenantIds.associateWith { 100f/ allTenantIds.size }
+                            percentages = normaliseTo100(equalShare)
+                        }
                     ) {
+                        Text("Fill tenants")
+                    }
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                Box {
+                    Button(onClick = { isMenuOpen = true }) {
                         Text("Add tenant")
                     }
 
@@ -222,21 +283,21 @@ fun TenantSlidersSection(
                     ) {
                         remainingTenants.forEach { tenant ->
                             DropdownMenuItem(
-                                text = { Text(tenant.name) },
+                                text = { Text(tenant.name)},
                                 onClick = {
                                     selectedTenantId = selectedTenantId + tenant.id
 
-                                    // Split the share equally when new tenant is added.
-                                    val equalShare = selectedTenantId.associateWith { 100f/selectedTenantId.size }
+                                    val equalShare = selectedTenantId.associateWith {
+                                        100f/selectedTenantId.size
+                                    }
                                     percentages = normaliseTo100(equalShare)
-
                                     isMenuOpen = false
                                 }
                             )
                         }
                     }
                 }
-            } else if (selectedTenantId.isNotEmpty()){
+            } else if (!hasExistingShares && selectedTenantId.isNotEmpty()) {
                 Text(
                     text = "All tenants added",
                     style = MaterialTheme.typography.bodySmall,
@@ -247,27 +308,56 @@ fun TenantSlidersSection(
         }
 
         selectedTenantId.forEach { tenantId ->
-            val tenant = tenants.first {it.id == tenantId}
+            val tenant = tenants.firstOrNull { it.id == tenantId} ?: return@forEach
             val pct = percentages[tenantId] ?: 0f
 
             TenantSlider(
                 tenantName = tenant.name,
                 percentage = pct,
                 onPercentageChange = { newValue ->
-                    percentages = onPercentageChanged(
-                        current = percentages,
-                        changedId = tenantId,
-                        newValue = newValue
-                    )
+                    if (!hasExistingShares) {
+                        percentages = onPercentageChanged(
+                            current = percentages,
+                            changedId = tenantId,
+                            newValue = newValue
+                        )
+                    }
                 },
-                onAddDueDateClick = {},
+                onAddDueDateClick = {/*TODO later*/},
                 billWithTenants = billWithTenants,
                 onRemove = {
-                    val newIds = selectedTenantId.filterNot { it == tenantId }
-                    selectedTenantId = newIds
-                    percentages = onTenantRemoved(percentages, newIds)
-                }
+                    if (!hasExistingShares) {
+                        val newIds = selectedTenantId.filterNot { it == tenantId }
+                        selectedTenantId = newIds
+                        percentages = onTenantRemoved(percentages, newIds)
+                    }
+                },
+                readOnly = hasExistingShares
             )
+        }
+        if (!hasExistingShares) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+
+                Button(
+                    enabled = selectedTenantId.isNotEmpty(),
+                    onClick = {
+                        val billAmount = billWithTenants.bill.amount
+                        val amounts: Map<Long, Double> =
+                            percentages
+                                .filterKeys { it in selectedTenantId.toSet() }
+                                .mapValues { (_, pct) ->
+                                    val share = billAmount * (pct / 100f)
+                                    String.format("%.2f", share).toDouble()
+                                }
+                        onSaveClick(amounts)
+                    }
+                ) {
+                    Text("Save shares")
+                }
+            }
         }
     }
 }
@@ -315,25 +405,25 @@ private fun onPercentageChanged(
     }
 }
 
-private fun normaliseTo100(map: Map<Long, Float>): Map<Long, Float> {
-    if (map.isEmpty()) return emptyMap()
+private fun normaliseTo100(values: Map<Long, Float>): Map<Long, Float> {
+    if (values.isEmpty()) return emptyMap()
+    val total = values.values.sum()
 
-    val total = map.values.sum()
-    if (total <= 0f) {
-        val per = 100f / map.size
-        return map.mapValues { per }
+    if (kotlin.math.abs(total - 100f)<0.01f){
+        return values
     }
-    val factor = 100f / total
-    val normalised = map.mapValues { (_, v) -> v * factor }
 
-    val sum = normalised.values.sum()
-    if(sum != 100f) {
-        val maxEntry = normalised.maxByOrNull { it.value }?.key
-        if (maxEntry != null) {
-            return normalised.toMutableMap().apply {
-                this[maxEntry] = this[maxEntry]!! + (100f - sum)
-            }
-        }
+    val scaled = values.mapValues { (_,v) ->
+        if(total == 0f) 0f else v * (100f / total)
     }
-    return normalised
+
+    val result = scaled.toMutableMap()
+    val newTotal = result.values.sum()
+    val diff = 100f - newTotal
+
+    val maxKey = result.maxByOrNull { it.value }?.key
+    if (maxKey != null){
+        result[maxKey] = result[maxKey]!! + diff
+    }
+    return result
 }

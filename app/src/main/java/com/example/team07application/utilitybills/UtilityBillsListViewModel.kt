@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.team07application.AppDatabase
 import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
+import com.example.team07application.tenantbills.data.TenantBill
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 
@@ -56,6 +57,26 @@ class BillsViewModel(app: Application) : AndroidViewModel(app) {
     fun onSort(sort: BillSort) {
         currentSort = sort
         updateBillsState()
+    }
+
+    fun saveTenantAmounts(
+        billId: Long,
+        amounts: Map<Long, Double>
+    ) {
+        viewModelScope.launch {
+            amounts.forEach { (tenantId, amount) ->
+                val tenantBill = TenantBill(
+                    tenantId = tenantId,
+                    billId = billId,
+                    amount = amount,
+                    isPaid = false,
+                    datePaid = null,
+                    dueDate = null
+                )
+                billDao.addTenantToBill(tenantBill)
+            }
+            loadBills()
+        }
     }
 
     private fun updateBillsState() {
