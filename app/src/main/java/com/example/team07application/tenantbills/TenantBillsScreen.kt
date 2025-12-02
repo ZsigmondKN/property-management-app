@@ -32,6 +32,11 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
+import android.content.Intent
+import android.content.Context
+import android.net.Uri
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults.contentPadding
 
 
 class TenantsViewModel(app: Application) : AndroidViewModel(app) {
@@ -63,13 +68,18 @@ fun TenantBillsScreen(innerPadding: PaddingValues, modifier: Modifier = Modifier
     TenantList(
         tenantWithTenantBills = tenantsWithTenantBills,
         modifier = modifier,
-        innerPadding = innerPadding
+        innerPadding = innerPadding,
+        context
     )
+    var email by remember {mutableStateOf("")}
+    var subject by remember {mutableStateOf("")}
+    var content by remember {mutableStateOf("")}
 
 }
 
 @Composable
-fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Modifier = Modifier, innerPadding: PaddingValues){
+fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Modifier = Modifier, innerPadding: PaddingValues,
+                context: Context){
     if (tenantWithTenantBills.isEmpty()) {
                 Text(modifier = Modifier.padding(innerPadding),
                     text = "No tenant bills")
@@ -81,7 +91,7 @@ fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Mod
                         .background(color = MaterialTheme.colorScheme.background)
                 ) {
                     tenantWithTenantBills.forEach { tenantWithBills ->
-                        TenantDetails(tenantWithBills, innerPadding)
+                        TenantDetails(tenantWithBills, innerPadding, context)
                     }
                 }
         }
@@ -121,7 +131,22 @@ fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Mod
 }
 
 @Composable
-fun TenantDetails(tenantWithTenantBills: TenantWithTenantBills, innerPadding: PaddingValues){
+fun TenantDetails(tenantWithTenantBills: TenantWithTenantBills, innerPadding: PaddingValues, context: Context){
     Text(modifier = Modifier.padding(innerPadding) ,text = tenantWithTenantBills.tenant.name)
+    Button(//TODO Should be a button for each bill rather than each tenant?
+        onClick = {
+            val intent = Intent(Intent.ACTION_SENDTO).apply{
+                data = Uri.parse("mailto:")
+                putExtra(Intent.EXTRA_EMAIL, arrayOf(tenantWithTenantBills.tenant.email ?: ""))
+                putExtra(Intent.EXTRA_SUBJECT, "Reminder")//TODO Make two buttons where it has different content for overdue or a reminder
+                putExtra(Intent.EXTRA_TEXT,  "Content")//TODO Match the bill details
+            }
+            if(intent.resolveActivity(context.packageManager) == null){
+                context.startActivity(intent)
+            }},
+        contentPadding = ButtonDefaults.ButtonWithIconContentPadding
+    ){
+        Text("Reminder")
+    }
     // TODO: Still need to display the bills
 }
