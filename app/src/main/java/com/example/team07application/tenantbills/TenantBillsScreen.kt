@@ -23,11 +23,13 @@ import com.example.team07application.AppDatabase
 import com.example.team07application.LocalNavigator
 import android.app.Application
 import android.util.Log
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Card
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.AndroidViewModel
 import com.example.team07application.relational.bill.TenantWithTenantBills
@@ -36,6 +38,10 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.Instant
+import androidx.compose.foundation.layout.height
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 
 
 class TenantsViewModel(app: Application) : AndroidViewModel(app) {
@@ -67,7 +73,8 @@ fun TenantBillsScreen(innerPadding: PaddingValues, modifier: Modifier = Modifier
 
     TenantList(
         tenantWithTenantBills = tenantsWithTenantBills,
-        modifier = modifier.padding(innerPadding)
+        modifier = modifier.padding(innerPadding),
+        context
     )
 
 }
@@ -75,7 +82,7 @@ fun TenantBillsScreen(innerPadding: PaddingValues, modifier: Modifier = Modifier
 
 
 @Composable
-fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Modifier = Modifier){
+fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Modifier = Modifier, context: Context){
     LazyColumn(modifier = modifier) {
         if (tenantWithTenantBills.isEmpty()) {
             item {
@@ -129,14 +136,39 @@ fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Mod
                                             text = "Unpaid Bills: $unpaidCount",
                                             modifier = Modifier.padding(bottom = 4.dp)
                                         )
-                                        Text(
-                                            text = "Upcoming Bills: $upcomingBills",
-                                            modifier = Modifier.padding(bottom = 4.dp)
-                                        )
-                                        Text(
-                                            text = "Overdue Bills: $overdueBills",
-                                            modifier = Modifier.padding(bottom = 4.dp)
-                                        )
+                                        Row(
+                                            modifier = Modifier.padding(0.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            Text(
+                                                text = "Upcoming Bills: $upcomingBills",
+                                                modifier = Modifier.padding(bottom = 4.dp)
+                                            )
+                                            if (upcomingBills > 0){
+                                                Button(
+                                                    onClick = {SendEmail("Bill Reminder", context, pwt.tenant.email)},
+                                                    modifier = Modifier.height(28.dp),
+                                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp))
+                                                {Text("Reminder") }
+                                            }
+                                        }
+
+                                        Row(
+                                            modifier = Modifier.padding(0.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            Text(
+                                                text = "Overdue Bills: $overdueBills",
+                                                modifier = Modifier.padding(bottom = 4.dp)
+                                            )
+                                            if (overdueBills > 0){
+                                                Button(
+                                                    onClick = {SendEmail("Bill Overdue", context, pwt.tenant.email)},
+                                                    modifier = Modifier.height(28.dp),
+                                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp))
+                                                {Text("Overdue") }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -151,5 +183,22 @@ fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Mod
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
             }
         }
+    }
+}
+
+fun SendEmail(text: String, context: Context, email: String?){
+    var content = ""
+    if(text == "Bill Reminder")
+        content = "You have an upcoming unpaid bill"
+    else if(text == "Bill Overdue")
+        content = "You have a bill in arrears, please pay ASAP"
+    val intent = Intent(Intent.ACTION_SENDTO).apply{
+        data = Uri.parse("mailto:")
+        putExtra(Intent.EXTRA_EMAIL, arrayOf(email))
+        putExtra(Intent.EXTRA_SUBJECT, text)
+        putExtra(Intent.EXTRA_TEXT, content)
+    }
+    if(intent.resolveActivity(context.packageManager) == null){
+        context.startActivity(intent)
     }
 }
