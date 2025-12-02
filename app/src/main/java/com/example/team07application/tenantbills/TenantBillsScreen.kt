@@ -22,14 +22,16 @@ import androidx.compose.ui.unit.dp
 import com.example.team07application.AppDatabase
 import com.example.team07application.LocalNavigator
 import android.app.Application
+Caimport androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.lifecycle.AndroidViewModel
 import com.example.team07application.relational.bill.TenantWithTenantBills
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
-
 
 
 class TenantsViewModel(app: Application) : AndroidViewModel(app) {
@@ -73,9 +75,16 @@ fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Mod
                     text = "No tenant bills")
         }
         else {
-                Text(modifier = Modifier.padding(innerPadding),
-                    text = "Tenant bills found")
-            }
+            Column(
+                    modifier = modifier
+                        .fillMaxSize()
+                        .background(color = MaterialTheme.colorScheme.background)
+                ) {
+                    tenantWithTenantBills.forEach { tenantWithBills ->
+                        TenantDetails(tenantWithBills, innerPadding)
+                    }
+                }
+        }
 
 //        } else {
 //            items(tenantWithTenantBills) { pwt ->
@@ -109,4 +118,10 @@ fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Mod
 //        }
 
 
+}
+
+@Composable
+fun TenantDetails(tenantWithTenantBills: TenantWithTenantBills, innerPadding: PaddingValues){
+    Text(modifier = Modifier.padding(innerPadding) ,text = tenantWithTenantBills.tenant.name)
+    // TODO: Still need to display the bills
 }
