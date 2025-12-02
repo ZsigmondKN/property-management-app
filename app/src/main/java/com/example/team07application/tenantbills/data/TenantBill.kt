@@ -29,5 +29,5 @@ data class TenantBill(
     @ColumnInfo(name = "amount") val amount: Double,
     @ColumnInfo(name = "isPaid") val isPaid: Boolean,
     @ColumnInfo(name = "datePaid") val datePaid: Instant?,
-    @ColumnInfo(name = "dueDate") val dueDate: Instant
+    @ColumnInfo(name = "dueDate") val dueDate: Instant?
 )

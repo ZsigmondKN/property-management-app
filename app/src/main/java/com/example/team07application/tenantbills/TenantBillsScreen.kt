@@ -35,7 +35,17 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.team07application.tenantbills.data.TenantBill
 import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+
+
 
 
 class TenantsViewModel(app: Application) : AndroidViewModel(app) {
@@ -82,74 +92,128 @@ fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Mod
                 Text(text = "No tenants with bills found", modifier = Modifier.padding(16.dp))
             }
         } else {
-            items(tenantWithTenantBills) { pwt ->
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp, 10.dp),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-
-                        Text(
-                            text = pwt.tenant.name,
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        if (pwt.tenantBills.isNotEmpty()) {
-
-                            val unpaidCount = pwt.tenantBills.count { !it.isPaid }
-                            val paidCount = pwt.tenantBills.count { it.isPaid }
-                            val totalCount = pwt.tenantBills.size
-                            val now: Instant = Instant.now()
-                            var upcomingBills: Int = 0
-                            var overdueBills: Int = 0
-                            pwt.tenantBills.forEach { bill ->
-                                if(!bill.isPaid) {
-                                    if (bill.dueDate > now) {
-                                        upcomingBills += 1
-                                    } else {
-                                        overdueBills += 1
-                                    }
-                                }
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .padding(top = 12.dp)
-                            ) {
-                                Row(modifier = Modifier.padding(8.dp)) {
-
-                                    Column {
-                                        Text(
-                                            text = "Total Bills: $totalCount",
-                                            modifier = Modifier.padding(bottom = 4.dp)
-                                        )
-                                        Text(
-                                            text = "Unpaid Bills: $unpaidCount",
-                                            modifier = Modifier.padding(bottom = 4.dp)
-                                        )
-                                        Text(
-                                            text = "Upcoming Bills: $upcomingBills",
-                                            modifier = Modifier.padding(bottom = 4.dp)
-                                        )
-                                        Text(
-                                            text = "Overdue Bills: $overdueBills",
-                                            modifier = Modifier.padding(bottom = 4.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        } else {
-                            Text(
-                                text = "No bills assigned",
-                                modifier = Modifier.padding(top = 8.dp),
-                            )
-                        }
-                    }
-                }
-                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            items(tenantWithTenantBills) { twb ->
+                TenantCard(twb)
             }
         }
     }
 }
+
+@Composable
+fun TenantCard(twb: TenantWithTenantBills){
+
+    if (twb.tenantBills.isNotEmpty()) {
+        val unpaidCount = twb.tenantBills.count { !it.isPaid }
+        val paidCount = twb.tenantBills.count { it.isPaid }
+        val totalCount = twb.tenantBills.size
+        val calculations = remember(twb) {
+            val today = java.time.LocalDate.now()
+            val zoneId = ZoneId.systemDefault()
+            val overdueCalc = twb.tenantBills.count{
+                !it.isPaid && it.dueDate != null &&
+                        it.dueDate.atZone(zoneId).toLocalDate().isBefore(today)
+            }
+            val upcomingCalc = twb.tenantBills.count{
+                !it.isPaid && it.dueDate != null &&
+                        it.dueDate.atZone(zoneId).toLocalDate().isAfter(today)
+            }
+
+            Pair(overdueCalc, upcomingCalc)
+        }
+
+        Card(
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            ),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp)
+
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+
+                Text(
+                    text = twb.tenant.name,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                Box(
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Row(modifier = Modifier.padding(8.dp)) {
+
+                        Column {
+                            Surface(
+                                color = MaterialTheme.colorScheme.tertiaryContainer,
+                                shape = RoundedCornerShape(25),
+                                modifier = Modifier.padding(4.dp)
+                            ) {
+                                Text(
+                                    text = "Total Bills: $totalCount",
+                                    modifier = Modifier.padding(4.dp),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+
+                                    )
+                            }
+                            Surface(
+                                color = MaterialTheme.colorScheme.tertiaryContainer,
+                                shape = RoundedCornerShape(25),
+                                modifier = Modifier.padding(4.dp)
+                            ) {
+                                Text(
+                                    text = "Unpaid Bills: $unpaidCount",
+                                    modifier = Modifier.padding(4.dp),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                                )
+                            }
+                            Surface(
+                                color = MaterialTheme.colorScheme.tertiaryContainer,
+                                shape = RoundedCornerShape(25),
+                                modifier = Modifier.padding(4.dp)
+                            ) {
+                                Text(
+                                    text = "Upcoming Bills: ${calculations.second}",
+                                    modifier = Modifier.padding(4.dp),
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                            Surface(
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                shape = RoundedCornerShape(25),
+                                modifier = Modifier.padding(4.dp)
+                            ) {
+                                Text(
+                                    text = "Overdue Bills: ${calculations.first}",
+                                    modifier = Modifier.padding(4.dp),
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                shape = RoundedCornerShape(25),
+                                modifier = Modifier.padding(4.dp)
+                            ) {
+                                Text(
+                                    text = "Paid Bills: $paidCount",
+                                    modifier = Modifier.padding(4.dp),
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+    }
+}
+
