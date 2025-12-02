@@ -58,49 +58,55 @@ fun TenantBillsScreen(innerPadding: PaddingValues, modifier: Modifier = Modifier
     val tenantsViewModel = viewModel<TenantsViewModel>()
     val tenantsWithTenantBills = tenantsViewModel.tenantsWithTenantBills.value
 
-    /*TenantList(
+    TenantList(
         tenantWithTenantBills = tenantsWithTenantBills,
-        modifier = modifier
-    )*/
+        modifier = modifier,
+        innerPadding = innerPadding
+    )
 
 }
 
-/*@Composable
-fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Modifier = Modifier){
-    LazyColumn(modifier = modifier) {
-        if (tenantWithTenantBills.isEmpty()) {
-            item {
-                Text(text = "No tenants with bills found", modifier = Modifier.padding(16.dp))
-            }
-        } else {
-            items(tenantWithTenantBills) { pwt ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp, 10.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    contentAlignment = TODO(),
-                    propagateMinConstraints = TODO(),
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(text = pwt.property.address)
-
-                        if (pwt.tenants.isEmpty()) {
-                            Text(text = "No tenants", modifier = Modifier.padding(top = 4.dp))
-                        } else {
-                            // list tenant names under the property
-                            pwt.tenants.forEach { tenant ->
-                                Text(
-                                    text = "- ${tenant.name}",
-                                    modifier = Modifier.padding(start = 8.dp, top = 2.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            }
+@Composable
+fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Modifier = Modifier, innerPadding: PaddingValues){
+    if (tenantWithTenantBills.isEmpty()) {
+                Text(modifier = Modifier.padding(innerPadding),
+                    text = "No tenant bills")
         }
-    }
-}*/
+        else {
+                Text(modifier = Modifier.padding(innerPadding),
+                    text = "Tenant bills found")
+            }
+
+//        } else {
+//            items(tenantWithTenantBills) { pwt ->
+//                Card(
+//                    modifier = Modifier
+//                        .fillMaxWidth()
+//                        .padding(20.dp, 10.dp),
+//                    contentPadding = PaddingValues(horizontal = 16.dp),
+//                    shape = RoundedCornerShape(16.dp),
+//                    contentAlignment = TODO(),
+//                    propagateMinConstraints = TODO(),
+//                ) {
+//                    Column(modifier = Modifier.padding(16.dp)) {
+//                        Text(text = pwt.property.address)
+//
+//                        if (pwt.tenants.isEmpty()) {
+//                            Text(text = "No tenants", modifier = Modifier.padding(top = 4.dp))
+//                        } else {
+//                            // list tenant names under the property
+//                            pwt.tenants.forEach { tenant ->
+//                                Text(
+//                                    text = "- ${tenant.name}",
+//                                    modifier = Modifier.padding(start = 8.dp, top = 2.dp)
+//                                )
+//                            }
+//                        }
+//                    }
+//                }
+//                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+//            }
+//        }
+
+
+}

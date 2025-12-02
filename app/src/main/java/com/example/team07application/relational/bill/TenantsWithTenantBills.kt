@@ -10,12 +10,7 @@ data class TenantWithTenantBills (
     @Embedded val tenant: Tenant,
     @Relation(
         parentColumn = "id",
-        entityColumn = "id",
-        associateBy = Junction(
-            value = TenantBill::class,
-            parentColumn = "tenantId",
-            entityColumn = "tenantBillId"
-        )
+        entityColumn = "tenantId"
     )
     val tenantBills: List<TenantBill>
 )
