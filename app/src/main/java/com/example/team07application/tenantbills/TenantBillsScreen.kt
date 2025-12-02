@@ -35,7 +35,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
-
+import java.time.Instant
 
 
 class TenantsViewModel(app: Application) : AndroidViewModel(app) {
@@ -51,6 +51,7 @@ class TenantsViewModel(app: Application) : AndroidViewModel(app) {
     private fun loadTenants() {
         viewModelScope.launch {
             val tens = tenantDao.getTenantsWithBills()
+            Log.i("TENANTS", tens.toString())
             tenantsWithTenantBills.value = tens
         }
     }
@@ -90,18 +91,28 @@ fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Mod
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
 
-                        // Tenant name
                         Text(
                             text = pwt.tenant.name,
                             fontWeight = FontWeight.Bold
                         )
 
-                        // Only show bills section if bills exist
                         if (pwt.tenantBills.isNotEmpty()) {
 
                             val unpaidCount = pwt.tenantBills.count { !it.isPaid }
                             val paidCount = pwt.tenantBills.count { it.isPaid }
                             val totalCount = pwt.tenantBills.size
+                            val now: Instant = Instant.now()
+                            var upcomingBills: Int = 0
+                            var overdueBills: Int = 0
+                            pwt.tenantBills.forEach { bill ->
+                                if(!bill.isPaid) {
+                                    if (bill.dueDate > now) {
+                                        upcomingBills += 1
+                                    } else {
+                                        overdueBills += 1
+                                    }
+                                }
+                            }
 
                             Box(
                                 modifier = Modifier
@@ -118,11 +129,18 @@ fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Mod
                                             text = "Unpaid Bills: $unpaidCount",
                                             modifier = Modifier.padding(bottom = 4.dp)
                                         )
+                                        Text(
+                                            text = "Upcoming Bills: $upcomingBills",
+                                            modifier = Modifier.padding(bottom = 4.dp)
+                                        )
+                                        Text(
+                                            text = "Overdue Bills: $overdueBills",
+                                            modifier = Modifier.padding(bottom = 4.dp)
+                                        )
                                     }
                                 }
                             }
                         } else {
-                            // No bills
                             Text(
                                 text = "No bills assigned",
                                 modifier = Modifier.padding(top = 8.dp),
