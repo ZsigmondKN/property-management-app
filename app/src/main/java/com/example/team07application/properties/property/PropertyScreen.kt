@@ -19,12 +19,14 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -64,12 +66,40 @@ fun PropertyScreen(
 
     // Compose AlertDialog for edit action
     if (showEditDialog) {
+        val accessInstructions = remember {
+            mutableStateListOf<String>().apply {
+                propertyViewModel.propertyDetails?.property?.accessInstructions?.let { value ->
+                    if (value.isNotBlank()) add(value)
+                }
+            }
+        }
+        val tenantNames = remember {
+            mutableStateListOf(*(propertyViewModel.propertyDetails?.tenants
+                ?.map { it.name } ?.toTypedArray() ?: emptyArray()))
+        }
+
         AlertDialog(
             onDismissRequest = { showEditDialog = false },
             title = { Text("Edit Property") },
-            text = { Text("Edit") },
+            text = {
+                Column {
+                    Text(text = "Edit Property Access Instructions", textDecoration = TextDecoration.Underline)
+                    EditProperty("Access Instructions", accessInstructions, "Add Access Instructions", maxItemsCount = 1)
+
+                    Text(text = "Edit Tenants:", textDecoration = TextDecoration.Underline)
+                    EditProperty("Tenant", tenantNames, "Add Tenant")
+                }
+            },
             confirmButton = {
-                TextButton(onClick = { showEditDialog = false }) { Text("OK") }
+                TextButton(
+                    onClick = {
+                        showEditDialog = false
+                        propertyViewModel.syncTenantNames(propertyId,tenantNames)
+                        propertyViewModel.syncAccessInstructions(propertyId, accessInstructions.firstOrNull() ?: "")
+                    }
+                ) {
+                    Text("Save")
+                }
             }
         )
     }
@@ -79,7 +109,10 @@ fun PropertyScreen(
             .fillMaxSize()
             .background(color = MaterialTheme.colorScheme.background)
     ) {
-        PropertyDetails(propertyWithTenantsUtilityBillsAndSuppliers)
+        val uiProperty = propertyViewModel.propertyDetails
+            ?: propertyWithTenantsUtilityBillsAndSuppliers // use this until loaded
+
+        PropertyDetails(uiProperty)
     }
 }
 
@@ -148,14 +181,10 @@ fun PropertyPicture(modifier: Modifier = Modifier) {
 fun PropertyAccessInstructions(propertyWithTenantsUtilityBillsAndSuppliers: PropertyWithTenantsUtilityBillsAndSuppliers) {
     val accessInstructions = propertyWithTenantsUtilityBillsAndSuppliers.property.accessInstructions
     if (!accessInstructions.isNullOrBlank()) {
+        // TODO: Make this optional
         Text(text = "Property Access Instructions", textDecoration = TextDecoration.Underline)
         Text(accessInstructions)
     }
-}
-
-@Composable
-fun EditPropertyAccessInstructions() {
-
 }
 
 @Composable
@@ -168,6 +197,39 @@ fun PropertyTenantsList(propertyWithTenantsUtilityBillsAndSuppliers: PropertyWit
 }
 
 @Composable
-fun EditPropertyTenantsList() {
-    
+fun TextInput(label: String, text: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = text,
+        onValueChange = { onChange(it) },
+        label = { Text(label) }
+    )
+}
+
+@Composable
+fun EditProperty(
+    itemType: String,
+    editableList: MutableList<String>,
+    itemAddButton: String,
+    maxItemsCount: Int = 10
+) {
+    editableList.forEachIndexed { index, item ->
+        val description = if (editableList.size > 1)
+            "$itemType ${index + 1}"
+        else
+            itemType
+
+        TextInput(
+            label = description,
+            text = item,
+            onChange = { newValue ->
+                editableList[index] = newValue
+            }
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+    if (editableList.size < maxItemsCount) {
+        Button(onClick = { editableList.add("") }) {
+            Text(itemAddButton)
+        }
+    }
 }

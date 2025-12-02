@@ -9,11 +9,17 @@ import kotlinx.coroutines.flow.Flow
 interface TenantDao {
 
     @Insert
-    suspend fun insert(tenant: Tenant)
+    suspend fun insert(tenant: Tenant): Long
 
     @Query("SELECT * FROM tenants")
     fun getAllTenants(): Flow<List<Tenant>>
 
     @Query("SELECT * FROM tenants WHERE id = :id")
     suspend fun getTenantById(id: Long): Tenant?
+
+    @Query("UPDATE tenants SET name = :name WHERE id = :id")
+    suspend fun updateTenantName(id: Long, name: String)
+
+    @Query("DELETE FROM tenants WHERE id = :id")
+    suspend fun deleteTenant(id: Long)
 }

@@ -32,4 +32,10 @@ interface PropertyDao {
     @Transaction
     @Query("SELECT * FROM properties WHERE id = :id")
     suspend fun getPropertyWithTenantsUtilityBillsAndSuppliers(id: Long): PropertyWithTenantsUtilityBillsAndSuppliers?
+
+    @Query("UPDATE properties SET accessInstructions = :accessInstructions WHERE id = :id")
+    suspend fun updateAccessInstructions(id: Long, accessInstructions: String)
+
+    @Query("UPDATE properties SET accessInstructions = NULL WHERE id = :id")
+    suspend fun deleteAccessInstructions(id: Long)
 }
