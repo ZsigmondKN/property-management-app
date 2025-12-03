@@ -160,6 +160,7 @@ fun UtilityBillInfo(
             )
 
         }
+        // Utility bill remind me date and invoice upload button
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -205,6 +206,7 @@ fun RequestContentPermission() {
         ActivityResultContracts.GetContent()) { uri: Uri? ->
         imageUri = uri
     }
+    // access gallery for invoice upload
     Column() {
         Button(onClick = {
             launcher.launch("image/*")
@@ -263,6 +265,7 @@ fun TenantSlider(
                     modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    //Remove tenant slider when editing
                     if (!readOnly) {
                         Icon(
                             imageVector = Icons.Default.Close,
@@ -279,6 +282,7 @@ fun TenantSlider(
                     )
                 }
 
+                // adjusted amount from tenant slider percentage
                 OutlinedTextField(
                     value = "£${"%,.2f".format(bill.amount * (percentage / 100))}",
                     onValueChange = {},
@@ -295,6 +299,7 @@ fun TenantSlider(
                     .padding(top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // tenant slider, 99 steps to keep the range whole numbers
                 Slider(
                     value = percentage,
                     onValueChange = onPercentageChange,
@@ -310,6 +315,7 @@ fun TenantSlider(
                 )
             }
 
+            // Tenant bill due date button
             Text(
                 text = dueDateLabel,
                 style = MaterialTheme.typography.labelMedium,
@@ -389,6 +395,7 @@ fun TenantSlidersSection(
             verticalAlignment = Alignment.CenterVertically,
         ) {
 
+            //If no tenants are selected
             if (selectedTenantId.isEmpty()) {
                 Text(
                     text = "No tenants added yet",
@@ -396,7 +403,7 @@ fun TenantSlidersSection(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
-            } else if (!hasExistingShares && selectedTenantId.isNotEmpty()) {
+            } else if (remainingTenants.isEmpty()) {
                 Text(
                     text = "All tenants added",
                     style = MaterialTheme.typography.bodySmall,
@@ -407,7 +414,9 @@ fun TenantSlidersSection(
                 Spacer(modifier = Modifier.weight(1f))
             }
 
+            // if editing and there are still tenants that can be added to the utility bill
             if (!readOnly && remainingTenants.isNotEmpty()) {
+                //Fill all tenants button
 //                Box {
 //                    Button(
 //                        onClick = {
@@ -428,6 +437,7 @@ fun TenantSlidersSection(
                         Text("Add tenant")
                     }
 
+                    // drop down showing tenants associated with utility bills property
                     DropdownMenu(
                         expanded = isMenuOpen,
                         onDismissRequest = { isMenuOpen = false }
@@ -486,6 +496,7 @@ fun TenantSlidersSection(
                 dueDateMillis = dueDateForTenant
             )
         }
+        // save changes and return to utility bills list
         if (!readOnly) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
