@@ -13,11 +13,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -30,6 +33,8 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextDecoration
@@ -39,6 +44,8 @@ import androidx.compose.ui.unit.sp
 import com.example.team07application.R
 import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
 import com.example.team07application.LocalNavigator
+import com.example.team07application.tenant.data.Tenant
+
 @Composable
 fun PropertyScreen(
     propertyWithTenantsUtilityBillsAndSuppliers: PropertyWithTenantsUtilityBillsAndSuppliers,
@@ -73,10 +80,10 @@ fun PropertyScreen(
                 }
             }
         }
-        val tenantNames = remember {
-            mutableStateListOf(*(propertyViewModel.propertyDetails?.tenants
-                ?.map { it.name } ?.toTypedArray() ?: emptyArray()))
+        val tenantList = remember {
+            mutableStateListOf(*(propertyViewModel.propertyDetails?.tenants?.map { it } ?.toTypedArray() ?: emptyArray()))
         }
+        val updatedTenants = remember { mutableStateListOf<Tenant>() }
 
         AlertDialog(
             onDismissRequest = { showEditDialog = false },
@@ -84,19 +91,26 @@ fun PropertyScreen(
             text = {
                 Column {
                     Text(text = "Edit Property Access Instructions", textDecoration = TextDecoration.Underline)
-                    EditProperty("Access Instructions", accessInstructions, "Add Access Instructions", maxItemsCount = 1)
+//                    EditProperty("Access Instructions", accessInstructions, "Add Access Instructions", maxItemsCount = 1)
 
                     Text(text = "Edit Tenants:", textDecoration = TextDecoration.Underline)
-                    EditProperty("Tenant", tenantNames, "Add Tenant")
+                    EditProperty(
+                        itemType = "Tenant",
+                        originalList = tenantList,
+                        onItemsChanged = { newList ->
+                            updatedTenants.clear()
+                            updatedTenants.addAll(newList)
+                        },
+                        itemAddButton = "Add Tenant"
+                    )
                 }
             },
             confirmButton = {
                 TextButton(
                     onClick = {
                         showEditDialog = false
-                        propertyViewModel.syncTenantNames(propertyId,tenantNames)
                         propertyViewModel.syncAccessInstructions(propertyId, accessInstructions.firstOrNull() ?: "")
-                    }
+                        propertyViewModel.syncTenantList(propertyId,updatedTenants) }
                 ) {
                     Text("Save")
                 }
@@ -197,38 +211,56 @@ fun PropertyTenantsList(propertyWithTenantsUtilityBillsAndSuppliers: PropertyWit
 }
 
 @Composable
-fun TextInput(label: String, text: String, onChange: (String) -> Unit) {
+fun TextInput(modifier: Modifier, label: String, text: String, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = text,
         onValueChange = { onChange(it) },
-        label = { Text(label) }
+        label = { Text(label) },
+        modifier = modifier
     )
 }
 
 @Composable
 fun EditProperty(
     itemType: String,
-    editableList: MutableList<String>,
+    originalList: SnapshotStateList<Tenant>,
+    onItemsChanged: (SnapshotStateList<Tenant>) -> Unit,
     itemAddButton: String,
     maxItemsCount: Int = 10
 ) {
+    val editableList = remember { originalList.map { it.copy() }.toMutableStateList() }
+    LaunchedEffect(editableList.toList()) {
+        onItemsChanged(editableList)
+    }
     editableList.forEachIndexed { index, item ->
         val description = if (editableList.size > 1)
             "$itemType ${index + 1}"
         else
             itemType
+        Card {
+            Row {
+                TextInput(
+                    label = description,
+                    text = item.name,
+                    onChange = { newValue ->
+                        editableList[index] = item.copy(name = newValue)
+                    },
+                    modifier = Modifier.weight(1f)
+                )
 
-        TextInput(
-            label = description,
-            text = item,
-            onChange = { newValue ->
-                editableList[index] = newValue
+                IconButton(onClick = { editableList.removeAt(index) }) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Delete $description"
+                    )
+                }
             }
-        )
+        }
+
         Spacer(modifier = Modifier.height(8.dp))
     }
     if (editableList.size < maxItemsCount) {
-        Button(onClick = { editableList.add("") }) {
+        Button(onClick = { editableList.add(Tenant(name = "", email = "", phoneNumber = "")) }) {
             Text(itemAddButton)
         }
     }

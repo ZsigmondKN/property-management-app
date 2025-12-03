@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.team07application.AppDatabase
@@ -25,37 +26,33 @@ class PropertyViewModel(app: Application) : AndroidViewModel(app) {
 
     fun syncAccessInstructions(propertyId: Long, newDirections: String) {
         viewModelScope.launch {
-            val originalAccessInstructions = propertyDetails?.property?.accessInstructions ?: ""
-
-            if (originalAccessInstructions != "") {
-                propertyDao.updateAccessInstructions(propertyId, originalAccessInstructions)
-            } else {
+            if (newDirections.isBlank()) {
                 propertyDao.deleteAccessInstructions(propertyId)
+            } else {
+                propertyDao.updateAccessInstructions(propertyId, newDirections)
             }
-
-            propertyDao.updateAccessInstructions(propertyId, newDirections)
             loadPropertyDetails(propertyId)
         }
     }
 
-    fun syncTenantNames(propertyId: Long, newNames: MutableList<String>) {
+    fun syncTenantList(propertyId: Long, newTenantList: SnapshotStateList<Tenant>) {
         viewModelScope.launch {
             val originalTenants = propertyDetails?.tenants ?: emptyList()
-            val originalSize = originalTenants.size
-            val newSize = newNames.size
+            val newTenantIds = newTenantList.map { it.id }
+            val originalTenantIds = originalTenants.map { it.id }
 
-            originalTenants.forEachIndexed { index, tenant ->
-                if (index < newSize) {
-                    tenantDao.updateTenantName(tenant.id, newNames[index])
-                } else {
-                    tenantDao.deleteTenant(tenant.id)
+            originalTenants.forEach { oldTenant ->
+                if (oldTenant.id !in newTenantIds) {
+                    tenantDao.deleteTenant(oldTenant.id)
                 }
             }
 
-            if (newSize > originalSize) {
-                newNames.subList(originalSize, newSize).forEach { name ->
-                    val newTenant = Tenant(name = name, email = "", phoneNumber = "")
-                    val tenantId = tenantDao.insert(newTenant)
+            newTenantList.forEach { newTenant ->
+                if (newTenant.id in originalTenantIds) {
+                    val originalTenant = originalTenants.find { it.id == newTenant.id}
+                    if (originalTenant != newTenant) { tenantDao.updateTenant(newTenant) }
+                } else {
+                    val tenantId = tenantDao.insert(Tenant(name = newTenant.name, email = newTenant.email, phoneNumber = newTenant.phoneNumber))
                     propertyDao.addTenantToProperty(PropertyTenantCrossRef(propertyId, tenantId))
                 }
             }
