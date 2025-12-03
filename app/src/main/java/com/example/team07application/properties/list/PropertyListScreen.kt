@@ -89,7 +89,7 @@ fun PropertyListScreen(modifier: Modifier = Modifier) {
             )
         }
 
-        // Small "+" box in bottom-right
+        // Add property button (+) in bottom right
         Button(
             onClick = { showAddDialog = true },
             modifier = Modifier
@@ -137,7 +137,7 @@ fun PropertiesList(
                     onClick = { onPropertyClick(pwt) },
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        // Distance or message (styled like postcode)
+                        // Distance or message
                         val distanceText = distanceTextFor(pwt, userLatLon)
                         Text(
                             text = distanceText,
@@ -154,6 +154,7 @@ fun PropertiesList(
                             modifier = Modifier.padding(top = 4.dp)
                         )
 
+                        // Tenants
                         if (pwt.tenants.isEmpty()) {
                             Text(text = "No tenants", modifier = Modifier.padding(top = 4.dp))
                         } else {
@@ -216,8 +217,8 @@ fun AddPropertyDialog(
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(value = instructions, onValueChange = { instructions = it }, label = { Text("Access Instructions (optional)") }, modifier = Modifier.fillMaxWidth())
                 Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(value = imagePath, onValueChange = { imagePath = it }, label = { Text("Image path (optional)") }, modifier = Modifier.fillMaxWidth())
-                Spacer(modifier = Modifier.height(12.dp))
+//                OutlinedTextField(value = imagePath, onValueChange = { imagePath = it }, label = { Text("Image path (optional)") }, modifier = Modifier.fillMaxWidth())
+//                Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = if (latitude != null && longitude != null)
                         "Coords: Lat: %.5f, Lng: %.5f".format(latitude, longitude)
@@ -254,7 +255,7 @@ private fun sortByDistance(
 ): List<PropertyWithTenantsUtilityBillsAndSuppliers> {
     val uLat = userLatLon?.lat
     val uLon = userLatLon?.lon
-    if (uLat == null || uLon == null) return list // no user location; keep current order
+    if (uLat == null || uLon == null) return list // no user location -> keep current order
 
     val userLoc = Location("user").apply {
         latitude = uLat
@@ -277,7 +278,7 @@ private fun distanceMeters(userLoc: Location, propLat: Double, propLon: Double):
         latitude = propLat
         longitude = propLon
     }
-    return userLoc.distanceTo(propLoc).toDouble() // meters
+    return userLoc.distanceTo(propLoc).toDouble() // meters given, must be converted
 }
 
 private fun distanceTextFor(
