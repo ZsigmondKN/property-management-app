@@ -14,12 +14,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,7 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.example.team07application.R
 import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
 import com.example.team07application.LocalNavigator
-import com.example.team07application.relational.property.PropertyWithUtilitySuppliers
+import com.example.team07application.properties.property.addproperty.AddPropertyScreen
 
 @Composable
 fun PropertyScreen(
@@ -76,12 +79,39 @@ fun PropertyScreen(
         )
     }
 
-    Column(
+    Scaffold(
         modifier = modifier
             .fillMaxSize()
-            .background(color = MaterialTheme.colorScheme.background)
+            .background(MaterialTheme.colorScheme.background),
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = {
+                    navigator.to(
+                        "New Utility Bill",
+                        content = { padding ->
+                            AddPropertyScreen(
+                                propertyId = propertyId,
+                                innerPadding = padding
+                            )
+                        }
+                    )
+                },
+                icon ={
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = "Add Utility Bill"
+                    )
+                },
+                text = { Text("Add Utility Bill")}
+            )
+        }
     ) {
-        PropertyDetails(propertyWithTenantsUtilityBillsAndSuppliers)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+        ) {
+            PropertyDetails(propertyWithTenantsUtilityBillsAndSuppliers)
+        }
     }
 }
 
@@ -177,13 +207,11 @@ fun PropertySuppliers(
         Spacer(modifier = Modifier.height(8.dp))
 
         suppliers.forEach { supplier ->
-            supplier.utilityType?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Text(
+                text = supplier.utilityType,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Spacer(modifier = Modifier.height(8.dp))
         }
     }
