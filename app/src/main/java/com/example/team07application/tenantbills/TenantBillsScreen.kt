@@ -42,6 +42,8 @@ import androidx.compose.foundation.layout.height
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.graphics.Color
 
 
 class TenantsViewModel(app: Application) : AndroidViewModel(app) {
@@ -146,8 +148,8 @@ fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Mod
                                             )
                                             if (upcomingBills > 0){
                                                 Button(
-                                                    onClick = {SendEmail("Bill Reminder", context, pwt.tenant.email)},
-                                                    modifier = Modifier.height(28.dp),
+                                                    onClick = {SendEmail("Bill Reminder", context, pwt.tenant.email, upcomingBills)},
+                                                    modifier = Modifier.height(32.dp),
                                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp))
                                                 {Text("Reminder") }
                                             }
@@ -163,9 +165,10 @@ fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Mod
                                             )
                                             if (overdueBills > 0){
                                                 Button(
-                                                    onClick = {SendEmail("Bill Overdue", context, pwt.tenant.email)},
-                                                    modifier = Modifier.height(28.dp),
-                                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp))
+                                                    onClick = {SendEmail("Bill Overdue", context, pwt.tenant.email, overdueBills)},
+                                                    modifier = Modifier.height(32.dp),
+                                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red))
                                                 {Text("Overdue") }
                                             }
                                         }
@@ -186,19 +189,24 @@ fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Mod
     }
 }
 
-fun SendEmail(text: String, context: Context, email: String?){
+fun SendEmail(text: String, context: Context, email: String?, count: Int){
     var content = ""
     if(text == "Bill Reminder")
-        content = "You have an upcoming unpaid bill"
+        if(count > 1)
+            content = "You have $count upcoming unpaid bills"
+        else
+            content = "You have 1 upcoming unpaid bill"
     else if(text == "Bill Overdue")
-        content = "You have a bill in arrears, please pay ASAP"
+        if(count >1)
+            content = "You have $count bills in arrears, please pay ASAP"
+        else
+            content = "You have 1 bill in arrears, please pay ASAP"
+
     val intent = Intent(Intent.ACTION_SENDTO).apply{
         data = Uri.parse("mailto:")
         putExtra(Intent.EXTRA_EMAIL, arrayOf(email))
         putExtra(Intent.EXTRA_SUBJECT, text)
         putExtra(Intent.EXTRA_TEXT, content)
     }
-    if(intent.resolveActivity(context.packageManager) == null){
-        context.startActivity(intent)
-    }
+    context.startActivity(intent)
 }
