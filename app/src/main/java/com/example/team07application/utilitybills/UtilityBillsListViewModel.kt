@@ -9,6 +9,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.team07application.AppDatabase
 import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
 import com.example.team07application.tenantbills.data.TenantBill
+import com.example.team07application.tenant.data.Tenant
+import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 
@@ -22,6 +24,7 @@ data class BillsState(
 
 class BillsViewModel(app: Application) : AndroidViewModel(app) {
     private val billDao = AppDatabase.getDatabase(app).billDao()
+    private val propertyDao = AppDatabase.getDatabase(app).propertyDao()
 
     var billsState by mutableStateOf(BillsState())
         private set
@@ -34,6 +37,12 @@ class BillsViewModel(app: Application) : AndroidViewModel(app) {
     // load bills
     init {
         loadBills()
+    }
+
+    suspend fun getTenantsForProperty(propertyId: Long): List<Tenant> {
+        val propertyWithTenant: PropertyWithTenantsUtilityBillsAndSuppliers? =
+            propertyDao.getPropertyWithTenantsUtilityBillsAndSuppliers(propertyId)
+        return propertyWithTenant?.tenants ?: emptyList()
     }
 
     fun loadBills() {
@@ -64,6 +73,15 @@ class BillsViewModel(app: Application) : AndroidViewModel(app) {
         amounts: Map<Long, Double>
     ) {
         viewModelScope.launch {
+            val existing = billDao.getBillWithTenants(billId)
+            val existingTenantIds = existing?.tenantBills?.map { it.tenantId } ?: emptyList()
+
+            val newTenantIds = amounts.keys.toList()
+            val removedTenantIds = existingTenantIds.filter { it !in newTenantIds }
+
+            if (removedTenantIds.isNotEmpty()) {
+                billDao.deleteTenantBill(billId, removedTenantIds)
+            }
             amounts.forEach { (tenantId, amount) ->
                 val tenantBill = TenantBill(
                     tenantId = tenantId,

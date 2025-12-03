@@ -21,6 +21,7 @@ import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import com.example.team07application.LocalNavigator
+import com.example.team07application.tenant.data.Tenant
 import com.example.team07application.utilitybills.IndividualUtilityBillScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,8 +58,14 @@ fun UtilityBillsListScreen(
 
                     billWithTenants.utilitySupplier.name + " Bill",
                     content = { padding ->
+                        val propertyId = billWithTenants.bill.propertyId
+                        var propertyTenants by remember { mutableStateOf<List<Tenant>>(emptyList())}
+                        LaunchedEffect(propertyId) {
+                            propertyTenants = viewModel.getTenantsForProperty(propertyId)
+                        }
                         IndividualUtilityBillScreen(
                             billWithTenants = billWithTenants,
+                            propertyTenants = propertyTenants,
                             innerPadding = padding,
                             onSaveTenantAmounts = { billWithTenants, amounts ->
                                 viewModel.saveTenantAmounts(

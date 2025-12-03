@@ -1,5 +1,11 @@
 package com.example.team07application.utilitybills
 
+import android.graphics.Bitmap
+import android.graphics.ImageDecoder
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,9 +15,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
@@ -25,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,38 +43,68 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
-import com.mapbox.maps.extension.style.style
+import com.example.team07application.tenant.data.Tenant
 import kotlin.math.roundToInt
 
 @Composable
 fun IndividualUtilityBillScreen(
     innerPadding: PaddingValues,
     billWithTenants: UtilityBillWithTenantsBills,
+    propertyTenants: List<Tenant>,
     onSaveTenantAmounts: (UtilityBillWithTenantsBills, Map<Long, Double>) -> Unit
 ) {
-    Column(
+    var isEditing by remember { mutableStateOf(false) }
+    LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(innerPadding)
+            .padding(innerPadding),
+        verticalArrangement = Arrangement.Top
     ) {
-        UtilityBillInfo(billWithTenants)
-        TenantSlidersSection(
-            billWithTenants,
-            onSaveClick = { amountsPerTenant ->
-                onSaveTenantAmounts(billWithTenants, amountsPerTenant)
+        item {
+            UtilityBillInfo(billWithTenants,
+                isEditing = isEditing)
+        }
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.End
+            ) {
+                TextButton(
+                    onClick = { isEditing = !isEditing }
+                ) {
+                    Icon(
+                        imageVector = if (isEditing) Icons.Default.Check else Icons.Default.Edit,
+                        contentDescription = if (isEditing) "Finish editing" else "Edit"
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(if (isEditing) "Done" else "Edit")
+                }
             }
-        )
-
-
+        }
+        item {
+            TenantSlidersSection(
+                billWithTenants,
+                propertyTenants = propertyTenants,
+                isEditing = isEditing,
+                onSaveClick = { amountsPerTenant ->
+                    onSaveTenantAmounts(billWithTenants, amountsPerTenant)
+                }
+            )
+        }
     }
 }
 
 @Composable
 fun UtilityBillInfo(
-    billWithTenants: UtilityBillWithTenantsBills
+    billWithTenants: UtilityBillWithTenantsBills,
+    isEditing: Boolean
 ) {
     val bill = billWithTenants.bill
     val supplier = billWithTenants.utilitySupplier
@@ -81,8 +122,8 @@ fun UtilityBillInfo(
             OutlinedTextField(
                 value = "£${"%,.2f".format(bill.amount)}",
                 onValueChange = {},
-                enabled = true,
-                readOnly = true,
+                enabled = isEditing,
+                readOnly = !isEditing,
                 label = { Text("Amount" ) },
                 modifier = Modifier
                     .weight(1f)
@@ -91,13 +132,67 @@ fun UtilityBillInfo(
             OutlinedTextField(
                 value = supplier.name,
                 onValueChange = {},
-                enabled = true,
-                readOnly = true,
+                enabled = isEditing,
+                readOnly = !isEditing,
                 label = { Text("Supplier" ) },
                 modifier = Modifier
                     .weight(1f)
             )
 
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ){
+            Icon(
+                imageVector = Icons.Default.CalendarMonth,
+                contentDescription = "Add reminder date"
+            )
+
+            Text(
+                text = "Optional",
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Spacer(modifier = Modifier.width(16.dp))
+            RequestContentPermission()
+        }
+    }
+}
+
+@Composable
+fun RequestContentPermission() {
+    var imageUri by remember {
+        mutableStateOf<Uri?>(null)
+    }
+    val context = LocalContext.current
+    val bitmap = remember {
+        mutableStateOf<Bitmap?>(null)
+    }
+    val launcher = rememberLauncherForActivityResult(contract =
+        ActivityResultContracts.GetContent()) { uri: Uri? ->
+        imageUri = uri
+    }
+    Column() {
+        Button(onClick = {
+            launcher.launch("image/*")
+        }) {
+            Text("Add Invoice")
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+
+        imageUri?.let {
+            val source = ImageDecoder
+                .createSource(context.contentResolver, it)
+            bitmap.value = ImageDecoder.decodeBitmap(source)
+
+
+            bitmap.value?.let { btm ->
+                Image(bitmap = btm.asImageBitmap(),
+                    contentDescription = null,
+                    modifier = Modifier.size(400.dp)
+                )
+            }
         }
     }
 }
@@ -199,14 +294,17 @@ fun TenantSlider(
 @Composable
 fun TenantSlidersSection(
     billWithTenants: UtilityBillWithTenantsBills,
+    propertyTenants: List<Tenant>,
+    isEditing: Boolean,
     onSaveClick: (Map<Long, Double>) -> Unit
 ) {
     val bill = billWithTenants.bill
-    val tenants = billWithTenants.tenants
+    val tenants = propertyTenants
     val tenantBills = billWithTenants.tenantBills
     val billId = bill.id
 
     val hasExistingShares = tenantBills.isNotEmpty()
+    val readOnly = hasExistingShares && !isEditing
 
     var selectedTenantId by remember(billId) {
         mutableStateOf(
@@ -256,7 +354,7 @@ fun TenantSlidersSection(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            if (!hasExistingShares && remainingTenants.isNotEmpty()) {
+            if (!readOnly && remainingTenants.isNotEmpty()) {
                 Box {
                     Button(
                         onClick = {
@@ -315,7 +413,7 @@ fun TenantSlidersSection(
                 tenantName = tenant.name,
                 percentage = pct,
                 onPercentageChange = { newValue ->
-                    if (!hasExistingShares) {
+                    if (!readOnly) {
                         percentages = onPercentageChanged(
                             current = percentages,
                             changedId = tenantId,
@@ -326,16 +424,16 @@ fun TenantSlidersSection(
                 onAddDueDateClick = {/*TODO later*/},
                 billWithTenants = billWithTenants,
                 onRemove = {
-                    if (!hasExistingShares) {
+                    if (!readOnly) {
                         val newIds = selectedTenantId.filterNot { it == tenantId }
                         selectedTenantId = newIds
                         percentages = onTenantRemoved(percentages, newIds)
                     }
                 },
-                readOnly = hasExistingShares
+                readOnly = readOnly
             )
         }
-        if (!hasExistingShares) {
+        if (!readOnly) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End

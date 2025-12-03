@@ -2,6 +2,7 @@ package com.example.team07application.utilitybills.data
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
@@ -12,8 +13,11 @@ interface UtilityBillDao {
     @Insert
     suspend fun insert(bill: UtilityBill)
 
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun addTenantToBill(crossRef: TenantBill)
+
+    @Query("DELETE FROM tenant_bills WHERE billId = :billId AND tenantId IN (:tenantIds)")
+    suspend fun deleteTenantBill(billId: Long, tenantIds: List<Long>)
 
     @Query("SELECT * FROM utility_bills")
     suspend fun getAllBills(): List<UtilityBill>
