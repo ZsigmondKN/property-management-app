@@ -1,4 +1,4 @@
-package com.example.team07application.utilitybills
+package com.example.team07application.utilitybills.utilitybill
 
 
 import android.graphics.Bitmap
@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,25 +53,28 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.team07application.LocalNavigator
 import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
 import com.example.team07application.tenant.data.Tenant
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Composable
 fun IndividualUtilityBillScreen(
     innerPadding: PaddingValues,
     billWithTenants: UtilityBillWithTenantsBills,
-    propertyTenants: List<Tenant>,
-    onSaveTenantAmounts: (
-        UtilityBillWithTenantsBills,
-        Map<Long, Double>,
-        Map<Long, Long?>
-    ) -> Unit
+    viewModel: IndividualUtilityBillViewModel = viewModel()
 ) {
     var isEditing by remember { mutableStateOf(false) }
+    val propertyId = billWithTenants.bill.propertyId
+    LaunchedEffect(propertyId) {
+        viewModel.loadTenantsForProperty(propertyId)
+    }
+    val propertyTenants = viewModel.propertyTenants
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -105,8 +109,12 @@ fun IndividualUtilityBillScreen(
                 billWithTenants,
                 propertyTenants = propertyTenants,
                 isEditing = isEditing,
-                onSaveClick = { amountsPerTenant, dueDatesPerTenant ->
-                    onSaveTenantAmounts(billWithTenants, amountsPerTenant, dueDatesPerTenant)
+                onSaveClick = { amountsPerTenant, dueDatesMillis ->
+                    viewModel.saveTenantAmounts(
+                        billId = billWithTenants.bill.id,
+                        amounts = amountsPerTenant,
+                        dueDatesMillis = dueDatesMillis
+                    )
                 }
             )
         }
@@ -324,12 +332,12 @@ fun TenantSlidersSection(
     billWithTenants: UtilityBillWithTenantsBills,
     propertyTenants: List<Tenant>,
     isEditing: Boolean,
-    onSaveClick: (Map<Long, Double>, Map<Long, Long?>) -> Unit
+    onSaveClick: (amounts: Map<Long, Double>, dueDatesMillis: Map<Long, Long?>) -> Unit
 ) {
     val bill = billWithTenants.bill
-    val tenants = propertyTenants
     val tenantBills = billWithTenants.tenantBills
     val billId = bill.id
+    val navigator = LocalNavigator.current
 
     var tenantIdForDatePicker by remember { mutableStateOf<Long?>(null)}
     var dueDates by remember(billId) {
@@ -363,7 +371,7 @@ fun TenantSlidersSection(
     }
     var isMenuOpen by remember {mutableStateOf(false)}
 
-    val remainingTenants = tenants.filter { it.id !in selectedTenantId.toSet()}
+    val remainingTenants = propertyTenants.filter { it.id !in selectedTenantId.toSet()}
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -444,7 +452,7 @@ fun TenantSlidersSection(
         }
 
         selectedTenantId.forEach { tenantId ->
-            val tenant = tenants.firstOrNull { it.id == tenantId} ?: return@forEach
+            val tenant = propertyTenants.firstOrNull { it.id == tenantId} ?: return@forEach
             val pct = percentages[tenantId] ?: 0f
             val dueDateForTenant = dueDates[tenantId]
 
@@ -497,8 +505,9 @@ fun TenantSlidersSection(
                                 }
                         onSaveClick(
                             amounts,
-                            dueDates.filterKeys { it in selectedTenantId.toSet() }
+                            dueDates
                         )
+                        navigator.pop()
                     }
                 ) {
                     Text("Save shares")
@@ -605,7 +614,7 @@ private fun normaliseTo100(values: Map<Long, Float>): Map<Long, Float> {
     if (values.isEmpty()) return emptyMap()
     val total = values.values.sum()
 
-    if (kotlin.math.abs(total - 100f)<0.01f){
+    if (abs(total - 100f) <0.01f){
         return values
     }
 
