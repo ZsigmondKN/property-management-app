@@ -12,6 +12,7 @@ import com.example.team07application.tenantbills.data.TenantBill
 import com.example.team07application.tenant.data.Tenant
 import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.ZoneId
 
 enum class BillFilter { ALL, PAID, DUE, LATE }
@@ -70,7 +71,8 @@ class BillsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun saveTenantAmounts(
         billId: Long,
-        amounts: Map<Long, Double>
+        amounts: Map<Long, Double>,
+        dueDatesMillis: Map<Long, Long?>
     ) {
         viewModelScope.launch {
             val existing = billDao.getBillWithTenants(billId)
@@ -89,7 +91,9 @@ class BillsViewModel(app: Application) : AndroidViewModel(app) {
                     amount = amount,
                     isPaid = false,
                     datePaid = null,
-                    dueDate = null
+                    dueDate = dueDatesMillis[tenantId]?.let { millis ->
+                        Instant.ofEpochMilli(millis)
+                    }
                 )
                 billDao.addTenantToBill(tenantBill)
             }

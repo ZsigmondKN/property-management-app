@@ -1,11 +1,13 @@
 package com.example.team07application.utilitybills
 
+
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,20 +24,23 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +54,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
 import com.example.team07application.tenant.data.Tenant
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
@@ -56,7 +64,11 @@ fun IndividualUtilityBillScreen(
     innerPadding: PaddingValues,
     billWithTenants: UtilityBillWithTenantsBills,
     propertyTenants: List<Tenant>,
-    onSaveTenantAmounts: (UtilityBillWithTenantsBills, Map<Long, Double>) -> Unit
+    onSaveTenantAmounts: (
+        UtilityBillWithTenantsBills,
+        Map<Long, Double>,
+        Map<Long, Long?>
+    ) -> Unit
 ) {
     var isEditing by remember { mutableStateOf(false) }
     LazyColumn(
@@ -80,11 +92,11 @@ fun IndividualUtilityBillScreen(
                     onClick = { isEditing = !isEditing }
                 ) {
                     Icon(
-                        imageVector = if (isEditing) Icons.Default.Check else Icons.Default.Edit,
+                        imageVector = if (isEditing) Icons.Default.Cancel else Icons.Default.Edit,
                         contentDescription = if (isEditing) "Finish editing" else "Edit"
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(if (isEditing) "Done" else "Edit")
+                    Text(if (isEditing) "Cancel" else "Edit")
                 }
             }
         }
@@ -93,8 +105,8 @@ fun IndividualUtilityBillScreen(
                 billWithTenants,
                 propertyTenants = propertyTenants,
                 isEditing = isEditing,
-                onSaveClick = { amountsPerTenant ->
-                    onSaveTenantAmounts(billWithTenants, amountsPerTenant)
+                onSaveClick = { amountsPerTenant, dueDatesPerTenant ->
+                    onSaveTenantAmounts(billWithTenants, amountsPerTenant, dueDatesPerTenant)
                 }
             )
         }
@@ -141,20 +153,32 @@ fun UtilityBillInfo(
 
         }
         Row(
-            modifier = Modifier.fillMaxWidth()
-                .padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ){
-            Icon(
-                imageVector = Icons.Default.CalendarMonth,
-                contentDescription = "Add reminder date"
-            )
-
-            Text(
-                text = "Optional",
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Spacer(modifier = Modifier.width(16.dp))
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.CalendarMonth,
+                    contentDescription = "Add reminder date"
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Column {
+                    Text(
+                        text = "Remind me date",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        text = "Optional",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             RequestContentPermission()
         }
     }
@@ -190,7 +214,9 @@ fun RequestContentPermission() {
             bitmap.value?.let { btm ->
                 Image(bitmap = btm.asImageBitmap(),
                     contentDescription = null,
-                    modifier = Modifier.size(400.dp)
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .size(200.dp)
                 )
             }
         }
@@ -206,9 +232,11 @@ fun TenantSlider(
     onAddDueDateClick: () -> Unit,
     onRemove: () -> Unit,
     readOnly: Boolean,
+    dueDateMillis: Long?,
     modifier: Modifier = Modifier
 ) {
     val bill = billWithTenants.bill
+    val dueDateLabel = dueDateMillis?.let { "Due: ${convertMillisToDate(it)}"} ?: "Add due date"
     Card(
         modifier = Modifier
             .padding(vertical = 8.dp)
@@ -275,13 +303,13 @@ fun TenantSlider(
             }
 
             Text(
-                text = "Add due date",
+                text = dueDateLabel,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .padding(top = 4.dp)
                     .let { base ->
-                        if (readOnly) base else base.clickable { onAddDueDateClick }
+                        if (readOnly) base else base.clickable { onAddDueDateClick() }
                     },
 
 
@@ -296,12 +324,21 @@ fun TenantSlidersSection(
     billWithTenants: UtilityBillWithTenantsBills,
     propertyTenants: List<Tenant>,
     isEditing: Boolean,
-    onSaveClick: (Map<Long, Double>) -> Unit
+    onSaveClick: (Map<Long, Double>, Map<Long, Long?>) -> Unit
 ) {
     val bill = billWithTenants.bill
     val tenants = propertyTenants
     val tenantBills = billWithTenants.tenantBills
     val billId = bill.id
+
+    var tenantIdForDatePicker by remember { mutableStateOf<Long?>(null)}
+    var dueDates by remember(billId) {
+        mutableStateOf(
+            tenantBills.associate { tb ->
+                tb.tenantId to tb.dueDate?.toEpochMilli()
+            }
+        )
+    }
 
     val hasExistingShares = tenantBills.isNotEmpty()
     val readOnly = hasExistingShares && !isEditing
@@ -342,34 +379,42 @@ fun TenantSlidersSection(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween) {
+        ) {
+
             if (selectedTenantId.isEmpty()) {
                 Text(
                     text = "No tenants added yet",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 8.dp)
+                    modifier = Modifier.weight(1f)
                 )
+            } else if (!hasExistingShares && selectedTenantId.isNotEmpty()) {
+                Text(
+                    text = "All tenants added",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+            } else {
+                Spacer(modifier = Modifier.weight(1f))
             }
 
-            Spacer(modifier = Modifier.weight(1f))
-
             if (!readOnly && remainingTenants.isNotEmpty()) {
-                Box {
-                    Button(
-                        onClick = {
-                            val allTenantIds = tenants.map { it.id }
-                            selectedTenantId = allTenantIds
-
-                            val equalShare =
-                                allTenantIds.associateWith { 100f/ allTenantIds.size }
-                            percentages = normaliseTo100(equalShare)
-                        }
-                    ) {
-                        Text("Fill tenants")
-                    }
-                }
-                Spacer(modifier = Modifier.weight(1f))
+//                Box {
+//                    Button(
+//                        onClick = {
+//                            val allTenantIds = tenants.map { it.id }
+//                            selectedTenantId = allTenantIds
+//
+//                            val equalShare =
+//                                allTenantIds.associateWith { 100f/ allTenantIds.size }
+//                            percentages = normaliseTo100(equalShare)
+//                        }
+//                    ) {
+//                        Text("Fill tenants")
+//                    }
+//                }
+//                Spacer(modifier = Modifier.weight(1f))
                 Box {
                     Button(onClick = { isMenuOpen = true }) {
                         Text("Add tenant")
@@ -395,19 +440,13 @@ fun TenantSlidersSection(
                         }
                     }
                 }
-            } else if (!hasExistingShares && selectedTenantId.isNotEmpty()) {
-                Text(
-                    text = "All tenants added",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
             }
         }
 
         selectedTenantId.forEach { tenantId ->
             val tenant = tenants.firstOrNull { it.id == tenantId} ?: return@forEach
             val pct = percentages[tenantId] ?: 0f
+            val dueDateForTenant = dueDates[tenantId]
 
             TenantSlider(
                 tenantName = tenant.name,
@@ -421,16 +460,22 @@ fun TenantSlidersSection(
                         )
                     }
                 },
-                onAddDueDateClick = {/*TODO later*/},
+                onAddDueDateClick = {
+                    if (!readOnly) {
+                        tenantIdForDatePicker = tenantId
+                    }
+                },
                 billWithTenants = billWithTenants,
                 onRemove = {
                     if (!readOnly) {
                         val newIds = selectedTenantId.filterNot { it == tenantId }
                         selectedTenantId = newIds
                         percentages = onTenantRemoved(percentages, newIds)
+                        dueDates = dueDates - tenantId
                     }
                 },
-                readOnly = readOnly
+                readOnly = readOnly,
+                dueDateMillis = dueDateForTenant
             )
         }
         if (!readOnly) {
@@ -450,14 +495,67 @@ fun TenantSlidersSection(
                                     val share = billAmount * (pct / 100f)
                                     String.format("%.2f", share).toDouble()
                                 }
-                        onSaveClick(amounts)
+                        onSaveClick(
+                            amounts,
+                            dueDates.filterKeys { it in selectedTenantId.toSet() }
+                        )
                     }
                 ) {
                     Text("Save shares")
                 }
             }
         }
+        if (tenantIdForDatePicker != null) {
+            DatePickerModal(
+                onDateSelected = {millis ->
+                    val id = tenantIdForDatePicker!!
+                    dueDates = dueDates + (id to millis)
+                },
+                onDismiss = { tenantIdForDatePicker = null}
+            )
+        }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DatePickerModal(
+    onDateSelected: (Long) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val state = rememberDatePickerState()
+
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val millis = state.selectedDateMillis
+                    if (millis != null) {
+                        onDateSelected(millis)
+                    }
+                    onDismiss()
+                }
+            ) {
+                Text("OK")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    ) {
+        DatePicker(
+            state = state,
+            showModeToggle = false
+        )
+    }
+}
+
+fun convertMillisToDate(millis: Long): String {
+    val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+    return formatter.format(Date(millis))
 }
 
 private fun onTenantRemoved(

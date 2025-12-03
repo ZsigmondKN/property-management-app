@@ -67,10 +67,11 @@ fun UtilityBillsListScreen(
                             billWithTenants = billWithTenants,
                             propertyTenants = propertyTenants,
                             innerPadding = padding,
-                            onSaveTenantAmounts = { billWithTenants, amounts ->
+                            onSaveTenantAmounts = { billWithTenants, amounts, dueDatesMillis ->
                                 viewModel.saveTenantAmounts(
                                     billId = billWithTenants.bill.id,
-                                    amounts = amounts
+                                    amounts = amounts,
+                                    dueDatesMillis = dueDatesMillis
                                 )
                             }
                         )
