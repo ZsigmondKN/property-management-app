@@ -42,8 +42,20 @@ import androidx.compose.foundation.layout.height
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ElevatedButton
 import androidx.compose.ui.graphics.Color
+import java.time.Instant.now
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.temporal.ChronoUnit
 
 
 class TenantsViewModel(app: Application) : AndroidViewModel(app) {
@@ -148,10 +160,15 @@ fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Mod
                                             )
                                             if (upcomingBills > 0){
                                                 Button(
-                                                    onClick = {SendEmail("Bill Reminder", context, pwt.tenant.email, upcomingBills)},
+                                                    onClick = {SendEmail("Bill Reminder", context, pwt, upcomingBills)},
                                                     modifier = Modifier.height(32.dp),
                                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp))
-                                                {Text("Reminder") }
+                                                {
+                                                    Icon(
+                                                        Icons.AutoMirrored.Filled.Send,    contentDescription = "Localised Description",
+                                                        modifier = Modifier.size(ButtonDefaults.IconSize))
+                                                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                                                    Text("Send Reminder") }
                                             }
                                         }
 
@@ -165,11 +182,16 @@ fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Mod
                                             )
                                             if (overdueBills > 0){
                                                 Button(
-                                                    onClick = {SendEmail("Bill Overdue", context, pwt.tenant.email, overdueBills)},
+                                                    onClick = {SendEmail("Bill Overdue", context, pwt, overdueBills)},
                                                     modifier = Modifier.height(32.dp),
-                                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                                                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red))
-                                                {Text("Overdue") }
+                                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp))
+                                                {
+                                                 Icon(
+                                                     Icons.AutoMirrored.Filled.Send,    contentDescription = "Localised Description",
+                                                     modifier = Modifier.size(ButtonDefaults.IconSize))
+                                                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+
+                                                    Text("Send Overdue")}
                                             }
                                         }
                                     }
@@ -189,22 +211,48 @@ fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Mod
     }
 }
 
-fun SendEmail(text: String, context: Context, email: String?, count: Int){
+fun DateFormat(date: Instant): String {
+    val formatTime = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+    val changeFormat = date
+        .atZone(ZoneId.systemDefault())
+        .toLocalDate()
+        .format(formatTime)
+    return changeFormat.toString()
+}
+
+fun CalculateDays(date: Instant): Long {
+    val dateLocal = date
+        .atZone(ZoneId.systemDefault())
+        .toLocalDateTime()
+    val nowLocal = Instant.now()
+        .atZone(ZoneId.systemDefault())
+        .toLocalDateTime()
+    val days = ChronoUnit.DAYS.between(dateLocal, nowLocal)
+    return days
+}
+fun SendEmail(text: String, context: Context, pwt: TenantWithTenantBills, billCount: Int){
     var content = ""
-    if(text == "Bill Reminder")
-        if(count > 1)
-            content = "You have $count upcoming unpaid bills"
-        else
-            content = "You have 1 upcoming unpaid bill"
-    else if(text == "Bill Overdue")
-        if(count >1)
-            content = "You have $count bills in arrears, please pay ASAP"
-        else
-            content = "You have 1 bill in arrears, please pay ASAP"
+    var count = 1
+    if(text == "Bill Reminder") {
+        content = "You have $billCount upcoming unpaid bill\n\n"
+        pwt.tenantBills.forEach { bill ->
+            content += "$count: Due date is ${DateFormat(bill.dueDate)} \n" +
+                    "Amount owed: £${bill.amount}\n\n"
+            count++
+        }
+    }
+    else if(text == "Bill Overdue") {
+        content = "You have $billCount bills in arrears, please pay ASAP\n\n"
+        pwt.tenantBills.forEach { bill ->
+            val days = CalculateDays(bill.dueDate)
+            content += "$count: Bill is $days days late\n Amount owed: £${bill.amount}\n\n"
+
+        }
+    }
 
     val intent = Intent(Intent.ACTION_SENDTO).apply{
         data = Uri.parse("mailto:")
-        putExtra(Intent.EXTRA_EMAIL, arrayOf(email))
+        putExtra(Intent.EXTRA_EMAIL, arrayOf(pwt.tenant.email))
         putExtra(Intent.EXTRA_SUBJECT, text)
         putExtra(Intent.EXTRA_TEXT, content)
     }
