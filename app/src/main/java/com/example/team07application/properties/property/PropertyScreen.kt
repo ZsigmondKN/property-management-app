@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,6 +37,8 @@ import androidx.compose.ui.unit.sp
 import com.example.team07application.R
 import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
 import com.example.team07application.LocalNavigator
+import com.example.team07application.relational.property.PropertyWithUtilitySuppliers
+
 @Composable
 fun PropertyScreen(
     propertyWithTenantsUtilityBillsAndSuppliers: PropertyWithTenantsUtilityBillsAndSuppliers,
@@ -104,6 +107,7 @@ fun PropertyDetails(
         Spacer(modifier = Modifier.height(20.dp))
 
         PropertyAccessInstructions(propertyWithTenantsUtilityBillsAndSuppliers)
+        PropertySuppliers(propertyWithTenantsUtilityBillsAndSuppliers)
     }
 }
 
@@ -152,3 +156,36 @@ fun PropertyAccessInstructions(propertyWithTenantsUtilityBillsAndSuppliers: Prop
         )
     }
 }
+
+@Composable
+fun PropertySuppliers(
+    propertyWithTenantsUtilityBillsAndSuppliers: PropertyWithTenantsUtilityBillsAndSuppliers
+){
+    val suppliers = propertyWithTenantsUtilityBillsAndSuppliers.utilitySuppliers
+    if (suppliers.isEmpty()) return
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp)
+    ){
+        Text(
+            text = "Suppliers:",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+
+        suppliers.forEach { supplier ->
+            supplier.utilityType?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+    }
+}
+
