@@ -23,6 +23,7 @@ import com.example.team07application.AppDatabase
 import com.example.team07application.LocalNavigator
 import android.app.Application
 import android.util.Log
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Card
@@ -45,6 +46,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import com.example.team07application.tenantbills.TenantViewModel
+import androidx.compose.foundation.layout.height
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Mail
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ElevatedButton
+import androidx.compose.ui.graphics.Color
+import java.time.Instant.now
+import java.time.format.FormatStyle
+import java.time.temporal.ChronoUnit
+
 
 
 
@@ -58,7 +77,8 @@ fun TenantBillsScreen(innerPadding: PaddingValues, modifier: Modifier = Modifier
 
     TenantList(
         tenantWithTenantBills = tenantsWithTenantBills,
-        modifier = modifier.padding(innerPadding)
+        modifier = modifier.padding(innerPadding),
+        context
     )
 
 }
@@ -66,7 +86,7 @@ fun TenantBillsScreen(innerPadding: PaddingValues, modifier: Modifier = Modifier
 
 
 @Composable
-fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Modifier = Modifier){
+fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Modifier = Modifier, context: Context){
     LazyColumn(modifier = modifier) {
         if (tenantWithTenantBills.isEmpty()) {
             item {
@@ -74,14 +94,14 @@ fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Mod
             }
         } else {
             items(tenantWithTenantBills) { twb ->
-                TenantCard(twb)
+                TenantCard(twb, context)
             }
         }
     }
 }
 
 @Composable
-fun TenantCard(twb: TenantWithTenantBills){
+fun TenantCard(twb: TenantWithTenantBills, context: Context){
 
     if (twb.tenantBills.isNotEmpty()) {
         val unpaidCount = twb.tenantBills.count { !it.isPaid }
@@ -153,29 +173,78 @@ fun TenantCard(twb: TenantWithTenantBills){
                                     color = MaterialTheme.colorScheme.onTertiaryContainer
                                 )
                             }
-                            Surface(
-                                color = MaterialTheme.colorScheme.tertiaryContainer,
-                                shape = RoundedCornerShape(25),
-                                modifier = Modifier.padding(4.dp)
-                            ) {
-                                Text(
-                                    text = "Upcoming Bills: ${calculations.second}",
-                                    modifier = Modifier.padding(4.dp),
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
+                            Row(
+                                modifier = Modifier.padding(0.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                                    shape = RoundedCornerShape(25),
+                                    modifier = Modifier.padding(4.dp)
+                                ) {
+                                    Text(
+                                        text = "Upcoming Bills: ${calculations.second}",
+                                        modifier = Modifier.padding(4.dp),
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+                                if (calculations.second > 0) {
+                                    Button(
+                                        onClick = {
+                                            SendEmail(
+                                                "Bill Reminder",
+                                                context,
+                                                twb,
+                                                calculations.second
+                                            )
+                                        },
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentPadding = PaddingValues(
+                                            horizontal = 8.dp,
+                                            vertical = 0.dp
+                                        )
+                                    )
+                                    {
+                                        Icon(
+                                            Icons.Filled.Mail,
+                                            contentDescription = "Mail",
+                                            modifier = Modifier.size(ButtonDefaults.IconSize)
+                                        )
+                                        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                                        Text("Send Upcoming Bills Reminder")
+                                    }
+                                }
                             }
-                            Surface(
-                                color = MaterialTheme.colorScheme.errorContainer,
-                                shape = RoundedCornerShape(25),
-                                modifier = Modifier.padding(4.dp)
-                            ) {
-                                Text(
-                                    text = "Overdue Bills: ${calculations.first}",
-                                    modifier = Modifier.padding(4.dp),
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
+                            Row(
+                                modifier = Modifier.padding(0.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.errorContainer,
+                                    shape = RoundedCornerShape(25),
+                                    modifier = Modifier.padding(4.dp)
+                                ) {
+                                    Text(
+                                        text = "Overdue Bills: ${calculations.first}",
+                                        modifier = Modifier.padding(4.dp),
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+                                if (calculations.first > 0){
+                                    Button(
+                                        onClick = {SendEmail("Bill Overdue!", context, twb, calculations.first)},
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp))
+                                    {
+                                        Icon(
+                                            Icons.Filled.Mail,    contentDescription = "Mail",
+                                            modifier = Modifier.size(ButtonDefaults.IconSize))
+                                        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+
+                                        Text("Send Overdue Bills Reminder")}
+                                }
                             }
                             Surface(
                                 color = MaterialTheme.colorScheme.primaryContainer,
@@ -196,5 +265,54 @@ fun TenantCard(twb: TenantWithTenantBills){
         }
         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
     }
+}
+
+fun DateFormat(date: Instant?): String {
+    val formatTime = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+    val changeFormat = date
+        ?.atZone(ZoneId.systemDefault())
+        ?.toLocalDate()
+        ?.format(formatTime)
+    return changeFormat.toString()
+}
+
+fun CalculateDays(date: Instant?): Long {
+    val dateLocal = date
+        ?.atZone(ZoneId.systemDefault())
+        ?.toLocalDateTime()
+    val nowLocal = Instant.now()
+        .atZone(ZoneId.systemDefault())
+        .toLocalDateTime()
+    val days = ChronoUnit.DAYS.between(dateLocal, nowLocal)
+    return days
+}
+fun SendEmail(text: String, context: Context, twb: TenantWithTenantBills, billCount: Int){
+    var content = ""
+    var count = 1
+    if(text == "Bill Reminder") {
+        content = "You have $billCount upcoming unpaid bill(s)\n\n"
+        twb.tenantBills.forEach { bill ->
+            content += "$count: The Due date is ${DateFormat(bill.dueDate)} \n" +
+                    "Amount owed: £${bill.amount}\n\n"
+            count++
+        }
+    }
+    else if(text == "Bill Overdue") {
+        content = "You have $billCount bill(s) in arrears, please pay ASAP!\n\n"
+        twb.tenantBills.forEach { bill ->
+            val days = CalculateDays(bill.dueDate)
+            content += "$count: The Bill is $days days late\n Amount owed: £${bill.amount}\n\n"
+            count++
+
+        }
+    }
+
+    val intent = Intent(Intent.ACTION_SENDTO).apply{
+        data = Uri.parse("mailto:")
+        putExtra(Intent.EXTRA_EMAIL, arrayOf(twb.tenant.email))
+        putExtra(Intent.EXTRA_SUBJECT, text)
+        putExtra(Intent.EXTRA_TEXT, content)
+    }
+    context.startActivity(intent)
 }
 
