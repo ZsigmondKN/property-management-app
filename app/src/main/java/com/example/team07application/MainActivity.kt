@@ -12,8 +12,10 @@ import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.HolidayVillage
 import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.HolidayVillage
+import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -32,28 +34,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
-import com.example.team07application.properties.PropertiesScreen
+import com.example.team07application.properties.list.PropertyListScreen
 import com.example.team07application.tenantbills.TenantBillsScreen
+import com.example.team07application.testing.TestingScreen
 import com.example.team07application.ui.theme.Team07ApplicationTheme
 import com.example.team07application.utilitybills.UtilityBillsListScreen
 import com.example.team07application.utils.Navigator
 import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
-import androidx.core.app.ActivityCompat
 import com.example.team07application.location.GeoLocationService
 import com.example.team07application.location.LocationViewModel
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import android.content.Intent
 import android.provider.Settings
 import android.net.Uri
 import android.util.Log
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import android.location.LocationManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
@@ -156,7 +153,8 @@ fun PermissionSettings(context: Context, onDismiss: () -> Unit){
 enum class ScreenID {
     PROPERTIES,
     UTILITY_BILLS,
-    TENANT_BILLS
+    TENANT_BILLS,
+    TESTING
 }
 
 data class NavigationComponent(
@@ -179,7 +177,8 @@ data class NavigationComponent(
 val navigationList = listOf(
     NavigationComponent("Properties", Icons.Filled.HolidayVillage, Icons.Outlined.HolidayVillage, ScreenID.PROPERTIES),
     NavigationComponent("Utility Bills", Icons.Filled.Receipt, Icons.Outlined.Receipt, ScreenID.UTILITY_BILLS),
-    NavigationComponent("Tenant Bills", Icons.Filled.Description, Icons.Outlined.Description, ScreenID.TENANT_BILLS)
+    NavigationComponent("Tenant Bills", Icons.Filled.Description, Icons.Outlined.Description, ScreenID.TENANT_BILLS),
+    NavigationComponent("Testing", Icons.Filled.Science, Icons.Outlined.Science, ScreenID.TESTING)
 )
 
 
@@ -198,7 +197,7 @@ fun NavigationComponents(
                 onClick = {
                     when (navigation.screenID) {
                         ScreenID.PROPERTIES -> navigator.clearTo("Properties", content = {
-                            padding -> PropertiesScreen(modifier = Modifier.padding(padding))
+                            padding -> PropertyListScreen(modifier = Modifier.padding(padding))
                         })
                         ScreenID.UTILITY_BILLS -> navigator.clearTo("Utility Bills", content = {
                             padding ->
@@ -207,6 +206,9 @@ fun NavigationComponents(
                         ScreenID.TENANT_BILLS -> navigator.clearTo("Tenant Bills", content = {
                             padding ->
                             TenantBillsScreen(innerPadding = padding)
+                        })
+                        ScreenID.TESTING -> navigator.clearTo("Testing", content= {
+                                padding -> TestingScreen(innerPadding = padding)
                         })
                     }
                 },

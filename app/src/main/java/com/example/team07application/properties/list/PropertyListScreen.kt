@@ -1,88 +1,70 @@
-package com.example.team07application.properties
+package com.example.team07application.properties.list
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.example.team07application.AppDatabase
 import com.example.team07application.LocalNavigator
-import com.example.team07application.LocalLocationViewModel
-import android.util.Log
-import androidx.compose.runtime.collectAsState
-import com.example.team07application.relational.property.PropertyWithTenants
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import android.app.AlertDialog
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.team07application.properties.property.PropertyScreen
+import com.example.team07application.properties.property.PropertyViewModel
 
+import com.example.team07application.LocalLocationViewModel
+import androidx.compose.runtime.collectAsState
 import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
 
 @Composable
-fun PropertiesScreen(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
+fun PropertyListScreen(modifier: Modifier = Modifier) {
     val navigator = LocalNavigator.current
-    val locationVM = LocalLocationViewModel.current
-    val latLon by locationVM.latLon.collectAsState()
 
-    var propertiesWithTenants by remember { mutableStateOf<List<PropertyWithTenantsUtilityBillsAndSuppliers>>(emptyList()) }
+    val propertyListViewModel = viewModel<PropertyListViewModel>()
+    val propertyWithTenantsUtilityBillsAndSuppliers =
+        propertyListViewModel.propertyWithTenantsUtilityBillsAndSuppliers.value
 
-    // This is an example of calling the DAO to access the database.
-    // We will replace this with a ViewModel later.
-    // TODO: Remove me
-    LaunchedEffect(Unit) {
-        val db = AppDatabase.getDatabase(context)
-        val props = db.propertyDao().getAllProperties()
-        // For each property, load its tenants relation.
-        // mapNotNull to skip any missing relations.
-        val list = props.mapNotNull { prop ->
-            db.propertyDao().getPropertyWithTenantsUtilityBillsAndSuppliers(prop.id)
-        }
-        propertiesWithTenants = list
-    }
-
-
-
-    PropertiesList(
-        propertiesWithTenants = propertiesWithTenants,
+    PropertyList(
+        propertyWithTenantsUtilityBillsAndSuppliers = propertyWithTenantsUtilityBillsAndSuppliers,
         onPropertyClick = {
             navigator.to(
                 it.property.address,
-                content = { padding -> PropertyScreen(property = it, modifier = Modifier.padding(padding)) }
+                content = { padding ->
+                    PropertyScreen(
+                        propertyWithTenantsUtilityBillsAndSuppliers = it,
+                        propertyViewModel = viewModel<PropertyViewModel>(),
+                        propertyId = it.property.id,
+                        modifier = Modifier.padding(padding)
+                    )
+                }
             )
         },
         modifier = modifier
     )
-
 }
 
 @Composable
-fun PropertiesList(
-    propertiesWithTenants: List<PropertyWithTenantsUtilityBillsAndSuppliers>,
+fun PropertyList(
+    propertyWithTenantsUtilityBillsAndSuppliers: List<PropertyWithTenantsUtilityBillsAndSuppliers>,
     onPropertyClick: (PropertyWithTenantsUtilityBillsAndSuppliers) -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(modifier = modifier) {
-        if (propertiesWithTenants.isEmpty()) {
+        if (propertyWithTenantsUtilityBillsAndSuppliers.isEmpty()) {
             item {
                 Text(text = "No properties found", modifier = Modifier.padding(16.dp))
             }
         } else {
-            items(propertiesWithTenants) { pwt ->
+            items(propertyWithTenantsUtilityBillsAndSuppliers) { pwt ->
                 Button(
                     modifier = Modifier
                         .fillMaxWidth()
