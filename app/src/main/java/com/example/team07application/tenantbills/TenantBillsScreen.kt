@@ -44,35 +44,16 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import com.example.team07application.tenantbills.TenantViewModel
 
 
-
-
-class TenantsViewModel(app: Application) : AndroidViewModel(app) {
-    private val tenantDao = AppDatabase.getDatabase(app.applicationContext).tenantDao()
-
-    var tenantsWithTenantBills = mutableStateOf<List<TenantWithTenantBills>>(emptyList())
-        private set
-
-    init {
-        loadTenants()
-    }
-
-    private fun loadTenants() {
-        viewModelScope.launch {
-            val tens = tenantDao.getTenantsWithBills()
-            Log.i("TENANTS", tens.toString())
-            tenantsWithTenantBills.value = tens
-        }
-    }
-}
 
 @Composable
 fun TenantBillsScreen(innerPadding: PaddingValues, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
 
-    val tenantsViewModel = viewModel<TenantsViewModel>()
+    val tenantsViewModel = viewModel<TenantViewModel>()
     val tenantsWithTenantBills = tenantsViewModel.tenantsWithTenantBills.value
 
     TenantList(
