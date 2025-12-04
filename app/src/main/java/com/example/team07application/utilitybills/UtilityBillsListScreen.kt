@@ -27,6 +27,10 @@ fun UtilityBillsListScreen(
     innerPadding: PaddingValues,
     viewModel: BillsViewModel = viewModel()
 ) {
+    LaunchedEffect(Unit) {
+        viewModel.loadBills()
+    }
+
     val billsState = viewModel.billsState
     val searchQuery = viewModel.searchQuery
     val currentFilter = viewModel.currentFilter
