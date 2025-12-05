@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.team07application.AppDatabase
+import com.example.team07application.properties.data.Property
 import com.example.team07application.utilitybills.data.UtilityBill
 import com.example.team07application.utilitysuppliers.data.UtilitySupplier
 import kotlinx.coroutines.Dispatchers
@@ -36,12 +37,13 @@ fun AddUtilityBillDialog(
     val scope = rememberCoroutineScope()
     val db = AppDatabase.getDatabase(context)
 
-    var properties by remember { mutableStateOf<List<Pair<Long, String>>>(emptyList()) }
+    var properties by remember { mutableStateOf<List<Property>>(emptyList()) }
     var loadingLookups by remember { mutableStateOf(true) }
     var suppliers by remember { mutableStateOf<List<UtilitySupplier>>(emptyList()) }
 
     var selectedPropertyId by remember { mutableStateOf(prefilledPropertyId) }
     var expandedProperty by remember { mutableStateOf(false) }
+    var selectedProperty by remember { mutableStateOf<Property?>(null)}
 
     var selectedSupplier by remember { mutableStateOf<UtilitySupplier?>(null) }
     var expandedSupplier by remember { mutableStateOf(false) }
@@ -64,7 +66,7 @@ fun AddUtilityBillDialog(
 
 
             withContext(Dispatchers.Main) {
-                properties = propertyList.map { it.id to it.address }
+                properties = propertyList
                 suppliers = supplierList
                 loadingLookups = false
             }
@@ -108,7 +110,7 @@ fun AddUtilityBillDialog(
                         onExpandedChange = { expandedProperty = !expandedProperty }
                     ) {
                         TextField(
-                            value = properties.firstOrNull { it.first == selectedPropertyId }?.second ?: "Select Property",
+                            value = selectedProperty?.address ?: "Select Property",
                             onValueChange = {},
                             readOnly = true,
                             label = { Text("Property") },
@@ -127,16 +129,17 @@ fun AddUtilityBillDialog(
                             }
                         }
                     }
-                } else {
-                    val name = properties.firstOrNull { it.first == prefilledPropertyId }?.second ?: "Selected Property"
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = {},
-                        enabled = false,
-                        label = { Text("Property") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 }
+//                else {
+//                    val name = properties.getPropertyById(prefilledPropertyId): "Selected Property"
+//                    OutlinedTextField(
+//                        value = name,
+//                        onValueChange = {},
+//                        enabled = false,
+//                        label = { Text("Property") },
+//                        modifier = Modifier.fillMaxWidth()
+//                    )
+//                }
                 // Supplier Select
                 ExposedDropdownMenuBox(
                     expanded = expandedSupplier,
