@@ -47,7 +47,6 @@ fun AddUtilityBillDialog(
 
     var selectedSupplier by remember { mutableStateOf<UtilitySupplier?>(null) }
     var expandedSupplier by remember { mutableStateOf(false) }
-    var supplierName by remember { mutableStateOf("") }
 
     var amountText by remember { mutableStateOf("") }
     var issueDate by remember { mutableStateOf(Instant.now()) }
@@ -117,12 +116,13 @@ fun AddUtilityBillDialog(
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expandedProperty) },
                             modifier = Modifier.fillMaxWidth()
                         )
-                        DropdownMenu(expanded = expandedProperty, onDismissRequest = { expandedProperty = false }) {
-                            properties.forEach { (id, label) ->
+                        ExposedDropdownMenu(expanded = expandedProperty, onDismissRequest = { expandedProperty = false }) {
+                            properties.forEach { property ->
                                 DropdownMenuItem(
-                                    text = { Text(label) },
+                                    text = { Text(property.address) },
                                     onClick = {
-                                        selectedPropertyId = id
+                                        selectedProperty = property
+                                        selectedPropertyId = property.id
                                         expandedProperty = false
                                     }
                                 )
@@ -130,16 +130,21 @@ fun AddUtilityBillDialog(
                         }
                     }
                 }
-//                else {
-//                    val name = properties.getPropertyById(prefilledPropertyId): "Selected Property"
-//                    OutlinedTextField(
-//                        value = name,
-//                        onValueChange = {},
-//                        enabled = false,
-//                        label = { Text("Property") },
-//                        modifier = Modifier.fillMaxWidth()
-//                    )
-//                }
+                else {
+                    val prefilledProperty = properties.firstOrNull { it.id == prefilledPropertyId }
+
+                    OutlinedTextField(
+                        value = prefilledProperty?.address ?: "Selected Property",
+                        onValueChange = {},
+                        enabled = false,
+                        label = { Text("Property") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    LaunchedEffect(prefilledProperty) {
+                        selectedProperty = prefilledProperty
+                        selectedPropertyId = prefilledProperty?.id
+                    }
+                }
                 // Supplier Select
                 ExposedDropdownMenuBox(
                     expanded = expandedSupplier,
@@ -153,7 +158,7 @@ fun AddUtilityBillDialog(
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expandedSupplier) },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    DropdownMenu(
+                    ExposedDropdownMenu(
                         expanded = expandedSupplier,
                         onDismissRequest = { expandedSupplier = false }
                     ) {
@@ -214,7 +219,7 @@ fun AddUtilityBillDialog(
                         errorMessage = "Please select a property"
                         return@TextButton
                     }
-                    if (supplierName.isBlank()) {
+                    if (selectedSupplier == null) {
                         errorMessage = "Please select a utility supplier"
                         return@TextButton
                     }
@@ -231,7 +236,8 @@ fun AddUtilityBillDialog(
                                 val bill = UtilityBill(
                                     propertyId = selectedPropertyId!!,
                                     amount = amount,
-                                    utilitySupplierId = selectedSupplier!!.id,
+                                    utilitySupplierId = selectedSupplier?.id
+                                        ?: throw IllegalStateException("Supplier not selected"),
                                     issueDate = issueDate,
                                     remindMeDate = if (reminderEnabled) reminderDate else null,
                                     imageAttachmentPath = null
