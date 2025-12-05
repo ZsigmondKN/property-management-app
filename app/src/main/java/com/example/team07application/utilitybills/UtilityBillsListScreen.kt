@@ -21,6 +21,8 @@ import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
 import com.example.team07application.utilitybills.add.AddUtilityBillDialog
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import com.example.team07application.LocalNavigator
+import com.example.team07application.utilitybills.utilitybill.IndividualUtilityBillScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -28,6 +30,7 @@ fun UtilityBillsListScreen(
     innerPadding: PaddingValues,
     viewModel: BillsViewModel = viewModel()
 ) {
+    val navigator = LocalNavigator.current
     LaunchedEffect(Unit) {
         viewModel.loadBills()
     }
@@ -50,7 +53,20 @@ fun UtilityBillsListScreen(
             currentFilter = currentFilter,
             onFilterChange = { viewModel.onFilter(it) },
             currentSort = currentSort,
-            onSortChange = { viewModel.onSort(it) }
+            onSortChange = { viewModel.onSort(it) },
+            onBillClick = { billWithTenants ->
+                navigator.to(
+
+                    billWithTenants.utilitySupplier.name + " Bill",
+                    content = { padding ->
+                        IndividualUtilityBillScreen(
+                            billWithTenants = billWithTenants,
+                            innerPadding = padding
+                        )
+                    }
+                )
+
+            }
         )
         Button(
             onClick = { showAddDialog = true },
@@ -80,7 +96,8 @@ fun BillsListSection(
     currentFilter: BillFilter,
     onFilterChange: (BillFilter) -> Unit,
     currentSort: BillSort,
-    onSortChange: (BillSort) -> Unit
+    onSortChange: (BillSort) -> Unit,
+    onBillClick: (UtilityBillWithTenantsBills) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
 
@@ -154,14 +171,18 @@ fun BillsListSection(
             modifier = Modifier.fillMaxWidth()
         ) {
             items(bills) { bill ->
-                BillCard(bill)
+                BillCard(bill,
+                    onUtilityBillClick = {onBillClick(it)})
             }
         }
     }
 }
 
 @Composable
-fun BillCard(billWithTenants: UtilityBillWithTenantsBills) {
+fun BillCard(
+    billWithTenants: UtilityBillWithTenantsBills,
+    onUtilityBillClick: (UtilityBillWithTenantsBills) -> Unit
+) {
     val bill = billWithTenants.bill
     val supplier = billWithTenants.utilitySupplier
     val isPaid = billWithTenants.isPaid
@@ -217,6 +238,7 @@ fun BillCard(billWithTenants: UtilityBillWithTenantsBills) {
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer
         ),
+        onClick = {onUtilityBillClick(billWithTenants)},
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier
             .fillMaxWidth()
