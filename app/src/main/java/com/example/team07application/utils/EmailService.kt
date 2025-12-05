@@ -1,4 +1,4 @@
-package com.example.team07application.email
+package com.example.team07application.utils
 
 import android.content.Context
 import android.content.Intent

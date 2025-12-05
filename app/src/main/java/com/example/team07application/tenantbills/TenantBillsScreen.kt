@@ -11,64 +11,31 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.example.team07application.AppDatabase
 import com.example.team07application.LocalNavigator
-import android.app.Application
-import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Card
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.text.font.FontWeight
-import androidx.lifecycle.AndroidViewModel
 import com.example.team07application.relational.bill.TenantWithTenantBills
-import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.flow.mapNotNull
-import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.team07application.tenantbills.data.TenantBill
-import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
-import com.example.team07application.tenantbills.TenantViewModel
-import androidx.compose.foundation.layout.height
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Mail
-import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ElevatedButton
-import androidx.compose.ui.graphics.Color
-import java.time.Instant.now
-import java.time.format.FormatStyle
-import java.time.temporal.ChronoUnit
-import com.example.team07application.email.SendEmail
-import com.example.team07application.email.DateFormat
-import com.example.team07application.email.CalculateDays
-
-
-
+import com.example.team07application.utils.SendEmail
 
 
 @Composable
