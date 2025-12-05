@@ -1,0 +1,264 @@
+package com.example.team07application.utilitybills.add
+
+import android.widget.Toast
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.example.team07application.AppDatabase
+import com.example.team07application.utilitybills.data.UtilityBill
+import com.example.team07application.utilitysuppliers.data.UtilitySupplier
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+private val dateFormatter: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("dd MMM yyyy")
+        .withZone(ZoneId.systemDefault())
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddUtilityBillDialog(
+    prefilledPropertyId: Long? = null,
+    onDismiss: () -> Unit,
+    onSaved: () -> Unit,
+    billsViewModelRefresh: (() -> Unit)? = null
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val db = AppDatabase.getDatabase(context)
+
+    var properties by remember { mutableStateOf<List<Pair<Long, String>>>(emptyList()) }
+    var loadingLookups by remember { mutableStateOf(true) }
+    var suppliers by remember { mutableStateOf<List<UtilitySupplier>>(emptyList()) }
+
+    var selectedPropertyId by remember { mutableStateOf(prefilledPropertyId) }
+    var expandedProperty by remember { mutableStateOf(false) }
+
+    var selectedSupplier by remember { mutableStateOf<UtilitySupplier?>(null) }
+    var expandedSupplier by remember { mutableStateOf(false) }
+    var supplierName by remember { mutableStateOf("") }
+
+    var amountText by remember { mutableStateOf("") }
+    var issueDate by remember { mutableStateOf(Instant.now()) }
+    var reminderEnabled by remember { mutableStateOf(false) }
+    var reminderDate by remember { mutableStateOf<Instant?>(null) }
+    var showDatePicker by remember { mutableStateOf(false) }
+
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        loadingLookups = true
+        withContext(Dispatchers.IO) {
+            val propertyList = db.propertyDao().getAllProperties()
+            val supplierList = db.utilitySupplierDao().getAllUtilitySuppliers()
+
+
+            withContext(Dispatchers.Main) {
+                properties = propertyList.map { it.id to it.address }
+                suppliers = supplierList
+                loadingLookups = false
+            }
+        }
+    }
+    if (showDatePicker) {
+        val state = rememberDatePickerState()
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    reminderDate = state.selectedDateMillis?.let {
+                        Instant.ofEpochMilli(it)
+                    }
+                    showDatePicker = false
+                }) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+            }
+        ) {
+            DatePicker(state = state)
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = { if (!saving) onDismiss() },
+        title = { Text("Add Utility Bill") },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (loadingLookups) {
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                    return@Column
+                }
+                // Properties
+                if (prefilledPropertyId == null) {
+                    ExposedDropdownMenuBox(
+                        expanded = expandedProperty,
+                        onExpandedChange = { expandedProperty = !expandedProperty }
+                    ) {
+                        TextField(
+                            value = properties.firstOrNull { it.first == selectedPropertyId }?.second ?: "Select Property",
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Property") },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expandedProperty) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        DropdownMenu(expanded = expandedProperty, onDismissRequest = { expandedProperty = false }) {
+                            properties.forEach { (id, label) ->
+                                DropdownMenuItem(
+                                    text = { Text(label) },
+                                    onClick = {
+                                        selectedPropertyId = id
+                                        expandedProperty = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    val name = properties.firstOrNull { it.first == prefilledPropertyId }?.second ?: "Selected Property"
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = {},
+                        enabled = false,
+                        label = { Text("Property") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                // Supplier Select
+                ExposedDropdownMenuBox(
+                    expanded = expandedSupplier,
+                    onExpandedChange = { expandedSupplier = !expandedSupplier }
+                ) {
+                    TextField(
+                        value = selectedSupplier?.name ?: "Select Supplier",
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Utility Supplier") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expandedSupplier) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    DropdownMenu(
+                        expanded = expandedSupplier,
+                        onDismissRequest = { expandedSupplier = false }
+                    ) {
+                        suppliers.forEach { supplier ->
+                            DropdownMenuItem(
+                                text = { Text(supplier.name) },
+                                onClick = {
+                                    selectedSupplier = supplier
+                                    expandedSupplier = false
+                                }
+                            )
+                        }
+                    }
+                }
+
+                // Amount Due Input
+                OutlinedTextField(
+                    value = amountText,
+                    onValueChange = { amountText = it },
+                    label = { Text("Amount Due £") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+
+                // Add a date picker later
+                Text("Issue date: ${dateFormatter.format(issueDate)}")
+
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = reminderEnabled, onCheckedChange = { checked ->
+                        reminderEnabled = checked
+                        if (!checked) reminderDate = null
+                    })
+                    Text("Set Reminder")
+                }
+                if (reminderEnabled) {
+                    OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            reminderDate?.let { dateFormatter.format(it) }
+                                ?: "Select Reminder Date"
+                        )
+                    }
+                }
+
+                // Get image picker
+                errorMessage?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    errorMessage = null
+                    if (saving) return@TextButton
+                    if (selectedPropertyId == null) {
+                        errorMessage = "Please select a property"
+                        return@TextButton
+                    }
+                    if (supplierName.isBlank()) {
+                        errorMessage = "Please select a utility supplier"
+                        return@TextButton
+                    }
+                    val amount = amountText.toDoubleOrNull()
+                    if (amount == null) {
+                        errorMessage = "Enter a valid amount"
+                        return@TextButton
+                    }
+
+                    saving = true
+                    scope.launch {
+                        try {
+                            withContext(Dispatchers.IO) {
+                                val bill = UtilityBill(
+                                    propertyId = selectedPropertyId!!,
+                                    amount = amount,
+                                    utilitySupplierId = selectedSupplier!!.id,
+                                    issueDate = issueDate,
+                                    remindMeDate = if (reminderEnabled) reminderDate else null,
+                                    imageAttachmentPath = null
+                                )
+                                db.billDao().insert(bill)
+                            }
+                            withContext(Dispatchers.Main) {
+                                Toast.makeText(context, "Bill added", Toast.LENGTH_SHORT).show()
+                                billsViewModelRefresh?.invoke()
+                                onSaved()
+                                onDismiss()
+                            }
+                        } catch (t: Throwable) {
+                            withContext(Dispatchers.Main) {
+                                errorMessage = "Save failed: ${t.message ?: t.toString()}"
+                            }
+                        } finally {
+                            saving = false
+                        }
+                    }
+                }
+            ) {
+                Text("Add")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { if (!saving) onDismiss() }) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+

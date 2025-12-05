@@ -1,4 +1,4 @@
-package com.example.team07application.utilitybills
+package com.example.team07application.utilitybills.add
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.team07application.LocalNavigator
+import com.example.team07application.utilitybills.add.AddUtilityBillViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

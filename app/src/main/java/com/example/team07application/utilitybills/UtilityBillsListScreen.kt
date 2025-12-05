@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
+import com.example.team07application.utilitybills.add.AddUtilityBillDialog
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -35,8 +36,9 @@ fun UtilityBillsListScreen(
     val searchQuery = viewModel.searchQuery
     val currentFilter = viewModel.currentFilter
     val currentSort = viewModel.currentSort
+    var showAddDialog by remember { mutableStateOf(false) }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .padding(innerPadding)
@@ -49,6 +51,23 @@ fun UtilityBillsListScreen(
             onFilterChange = { viewModel.onFilter(it) },
             currentSort = currentSort,
             onSortChange = { viewModel.onSort(it) }
+        )
+        Button(
+            onClick = { showAddDialog = true },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp)
+                .size(48.dp),
+            shape = RoundedCornerShape(8.dp),
+            contentPadding = PaddingValues(0.dp)
+        ) { Text("+") }
+    }
+    if (showAddDialog) {
+        AddUtilityBillDialog(
+            prefilledPropertyId = null,
+            onDismiss = { showAddDialog = false },
+            onSaved = {},
+            billsViewModelRefresh = { viewModel.loadBills() }
         )
     }
 }
