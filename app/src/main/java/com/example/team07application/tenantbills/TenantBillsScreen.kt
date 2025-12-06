@@ -35,17 +35,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.LaunchedEffect
 import com.example.team07application.utils.SendEmail
 
 
 @Composable
 fun TenantBillsScreen(innerPadding: PaddingValues, modifier: Modifier = Modifier) {
+
     val context = LocalContext.current
     val navigator = LocalNavigator.current
 
     val tenantsViewModel = viewModel<TenantViewModel>()
     val tenantsWithTenantBills = tenantsViewModel.tenantsWithTenantBills.value
-
+    LaunchedEffect(Unit) {
+        tenantsViewModel.loadTenants()
+    }
     TenantList(
         tenantWithTenantBills = tenantsWithTenantBills,
         modifier = modifier.padding(innerPadding),

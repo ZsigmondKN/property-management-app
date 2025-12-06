@@ -20,7 +20,7 @@ class TenantViewModel(app: Application) : AndroidViewModel(app) {
     }
 
 
-    private fun loadTenants() {
+    fun loadTenants() {
         viewModelScope.launch {
             val tens = tenantDao.getTenantsWithBills()
             tenantsWithTenantBills.value = tens
