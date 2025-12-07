@@ -68,17 +68,16 @@ fun AddUtilityBillDialog(
 
     LaunchedEffect(Unit) {
         loadingLookups = true
-        withContext(Dispatchers.IO) {
-            val propertyList = db.propertyDao().getAllProperties()
-            val supplierList = db.utilitySupplierDao().getAllUtilitySuppliers()
-
-
-            withContext(Dispatchers.Main) {
-                properties = propertyList
-                suppliers = supplierList
-                loadingLookups = false
-            }
+        val propertyList = withContext(Dispatchers.IO) {
+            db.propertyDao().getAllProperties()
         }
+        val supplierList = withContext(Dispatchers.IO) {
+            db.utilitySupplierDao().getAllUtilitySuppliers()
+        }
+
+        properties = propertyList
+        suppliers = supplierList
+        loadingLookups = false
     }
     if (showDatePicker) {
         val state = rememberDatePickerState()
@@ -111,6 +110,7 @@ fun AddUtilityBillDialog(
                     }
                     return@Column
                 }
+
                 // Properties
                 if (prefilledPropertyId == null) {
                     ExposedDropdownMenuBox(
@@ -123,7 +123,7 @@ fun AddUtilityBillDialog(
                             readOnly = true,
                             label = { Text("Property") },
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expandedProperty) },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().menuAnchor()
                         )
                         ExposedDropdownMenu(expanded = expandedProperty, onDismissRequest = { expandedProperty = false }) {
                             properties.forEach { property ->
@@ -165,7 +165,7 @@ fun AddUtilityBillDialog(
                         readOnly = true,
                         label = { Text("Utility Supplier") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expandedSupplier) },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().menuAnchor()
                     )
                     ExposedDropdownMenu(
                         expanded = expandedSupplier,
@@ -299,7 +299,7 @@ fun InvoiceContentPermission(onImageSelected: (Uri?) -> Unit) {
         onImageSelected(uri)
     }
     // access gallery for invoice upload
-    Column() {
+    Column {
         Button(onClick = {
             launcher.launch("image/*")
         }) {
