@@ -23,7 +23,7 @@ unit_tests:
 
   # Debug lines: REMOVE ME
   before_script:
-    - yes | sdkmanager --licenses # Accept android SDK license
+    - yes | sdkmanager --licenses  || true # Accept android SDK license
 
   script:
     # Execute tests via gradle wrapper CLI tool
