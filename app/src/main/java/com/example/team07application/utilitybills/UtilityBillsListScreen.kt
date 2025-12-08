@@ -18,11 +18,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
-import com.example.team07application.utilitybills.add.AddUtilityBillDialog
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import com.example.team07application.LocalNavigator
 import com.example.team07application.utilitybills.utilitybill.IndividualUtilityBillScreen
+import com.example.team07application.utilitybills.add.AddUtilityBillScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,7 +39,6 @@ fun UtilityBillsListScreen(
     val searchQuery = viewModel.searchQuery
     val currentFilter = viewModel.currentFilter
     val currentSort = viewModel.currentSort
-    var showAddDialog by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -69,22 +68,28 @@ fun UtilityBillsListScreen(
             }
         )
         Button(
-            onClick = { showAddDialog = true },
+            onClick = {
+                navigator.to(
+                    "Add Utility Bill",
+                    content = { padding ->
+                        AddUtilityBillScreen(
+                            innerPadding = padding,
+                            prefilledPropertyId = null,
+                            onSaved = { viewModel.loadBills() }
+                        )
+                    }
+                )
+            },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(16.dp)
                 .size(48.dp),
             shape = RoundedCornerShape(8.dp),
             contentPadding = PaddingValues(0.dp)
-        ) { Text("+") }
-    }
-    if (showAddDialog) {
-        AddUtilityBillDialog(
-            prefilledPropertyId = null,
-            onDismiss = { showAddDialog = false },
-            onSaved = {},
-            billsViewModelRefresh = { viewModel.loadBills() }
-        )
+        ) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = "Add") }
     }
 }
 
