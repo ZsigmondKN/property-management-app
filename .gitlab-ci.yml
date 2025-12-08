@@ -27,7 +27,7 @@ unit_tests:
 
   script:
     # Execute tests via gradle wrapper CLI tool
-    - ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace || ./gradlew test --no-daemon --stacktrace
+    - bash ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace || bash ./gradlew test --no-daemon --stacktrace
   artifacts:
     when: always
     expire_in: 1 week
