@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import com.example.team07application.R
 import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
 import com.example.team07application.LocalNavigator
+import com.example.team07application.properties.data.Property
 import com.example.team07application.tenant.data.Tenant
 
 @Composable
@@ -75,15 +76,15 @@ fun PropertyScreen(
     if (showEditDialog) {
         val accessInstructions = remember {
             mutableStateListOf<String>().apply {
-                propertyViewModel.propertyDetails?.property?.accessInstructions?.let { value ->
-                    if (value.isNotBlank()) add(value)
-                }
+                propertyViewModel.propertyDetails?.property?.accessInstructions?.let { value -> if (value.isNotBlank()) add(value) }
             }
         }
         val tenantList = remember {
             mutableStateListOf(*(propertyViewModel.propertyDetails?.tenants?.map { it } ?.toTypedArray() ?: emptyArray()))
         }
+        val updatedAccessInstructions = remember { mutableStateListOf<String>() }
         val updatedTenants = remember { mutableStateListOf<Tenant>() }
+
 
         AlertDialog(
             onDismissRequest = { showEditDialog = false },
@@ -91,15 +92,24 @@ fun PropertyScreen(
             text = {
                 Column {
                     Text(text = "Edit Property Access Instructions", textDecoration = TextDecoration.Underline)
-//                    EditProperty("Access Instructions", accessInstructions, "Add Access Instructions", maxItemsCount = 1)
+                    EditProperty(
+                        itemType = "Access Instructions",
+                        originalList = accessInstructions as SnapshotStateList<Any>,
+                        onItemsChanged = { newList ->
+                            updatedAccessInstructions.clear()
+                            updatedAccessInstructions.addAll(newList.filterIsInstance<String>())
+                        },
+                        itemAddButton = "Add Access Instructions",
+                        maxItemsCount = 1
+                    )
 
                     Text(text = "Edit Tenants:", textDecoration = TextDecoration.Underline)
                     EditProperty(
                         itemType = "Tenant",
-                        originalList = tenantList,
+                        originalList = tenantList as SnapshotStateList<Any>,
                         onItemsChanged = { newList ->
                             updatedTenants.clear()
-                            updatedTenants.addAll(newList)
+                            updatedTenants.addAll(newList.filterIsInstance<Tenant>())
                         },
                         itemAddButton = "Add Tenant"
                     )
@@ -109,7 +119,7 @@ fun PropertyScreen(
                 TextButton(
                     onClick = {
                         showEditDialog = false
-                        propertyViewModel.syncAccessInstructions(propertyId, accessInstructions.firstOrNull() ?: "")
+                        propertyViewModel.syncAccessInstructions(propertyId, updatedAccessInstructions.firstOrNull() ?: "")
                         propertyViewModel.syncTenantList(propertyId,updatedTenants) }
                 ) {
                     Text("Save")
@@ -223,44 +233,58 @@ fun TextInput(modifier: Modifier, label: String, text: String, onChange: (String
 @Composable
 fun EditProperty(
     itemType: String,
-    originalList: SnapshotStateList<Tenant>,
-    onItemsChanged: (SnapshotStateList<Tenant>) -> Unit,
+    originalList: SnapshotStateList<Any>,
+    onItemsChanged: (SnapshotStateList<Any>) -> Unit,
     itemAddButton: String,
     maxItemsCount: Int = 10
 ) {
-    val editableList = remember { originalList.map { it.copy() }.toMutableStateList() }
+    val editableList = remember { originalList.map { it }.toMutableStateList() }
     LaunchedEffect(editableList.toList()) {
         onItemsChanged(editableList)
     }
     editableList.forEachIndexed { index, item ->
-        val description = if (editableList.size > 1)
-            "$itemType ${index + 1}"
-        else
-            itemType
+        val label = if (editableList.size > 1) "$itemType ${index + 1}" else itemType
         Card {
             Row {
-                TextInput(
-                    label = description,
-                    text = item.name,
-                    onChange = { newValue ->
-                        editableList[index] = item.copy(name = newValue)
-                    },
-                    modifier = Modifier.weight(1f)
-                )
+                if (item is Tenant) {
+                    TextInput(
+                        label = label,
+                        text = item.name,
+                        onChange = { newValue ->
+                            editableList[index] = item.copy(name = newValue)
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                if (item is String) {
+                    TextInput(
+                        label = label,
+                        text = item,
+                        onChange = { newValue ->
+                            editableList[index] = newValue
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
 
                 IconButton(onClick = { editableList.removeAt(index) }) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = "Delete $description"
-                    )
+                    Icon(Icons.Default.Delete, contentDescription = "Delete $label")
                 }
             }
         }
-
         Spacer(modifier = Modifier.height(8.dp))
     }
     if (editableList.size < maxItemsCount) {
-        Button(onClick = { editableList.add(Tenant(name = "", email = "", phoneNumber = "")) }) {
+        Button(onClick = {
+            editableList.add(
+                if (itemType == "Tenant") {
+                    Tenant(name = "", email = "", phoneNumber = "")
+                }
+                else
+                    ""
+            )
+        }) {
             Text(itemAddButton)
         }
     }
