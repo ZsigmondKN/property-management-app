@@ -1,11 +1,11 @@
-image: gradle:8.13-jdk11
+image: gradle:8.13-jdk17
 
 stages:
   - test
 
 variables:
   GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
-  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx1024m"
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx1536m"
 
 cache:
   key: "${CI_COMMIT_REF_SLUG}"
@@ -20,6 +20,11 @@ unit_tests:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+  # Debug lines: REMOVE ME
+  before_script:
+    - java -version || true
+    - which java
 
   script:
     # Execute tests via gradle wrapper CLI tool
