@@ -1,16 +1,25 @@
 package com.example.team07application.properties.list
 
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.location.Location
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.clip
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.team07application.AppDatabase
 import com.example.team07application.LocalLocationViewModel
@@ -28,10 +37,11 @@ import kotlinx.coroutines.withContext
 /**
  * PropertyListScreen
  *
- * - Small "+" box bottom-right opens AddPropertyDialog (uses MapPinPicker for coords)
- * - Sorts properties by distance to user location (if available)
- * - Shows distance above the address; displays a message if user or property location is unavailable
- * - Distances shown in miles with one decimal place (e.g., "0.5 mi", "2.3 mi")
+ *  - Add properties in bottom right
+ *      - Map picker for location gives coords
+ *      - Image path stored as uri taken from native selector
+ *  - Sorted by distance from user
+ *
  */
 @Composable
 fun PropertyListScreen(modifier: Modifier = Modifier) {
@@ -39,7 +49,6 @@ fun PropertyListScreen(modifier: Modifier = Modifier) {
     val navigator = LocalNavigator.current
     val scope = rememberCoroutineScope()
 
-    // LocationViewModel provided via CompositionLocal in MainActivity
     val locationViewModel = LocalLocationViewModel.current
     val userLatLon by locationViewModel.latLon.collectAsState(initial = null)
 
@@ -89,7 +98,7 @@ fun PropertyListScreen(modifier: Modifier = Modifier) {
             )
         }
 
-        // Add property button (+) in bottom right
+        // Property button (+) in bottom right
         Button(
             onClick = { showAddDialog = true },
             modifier = Modifier
@@ -97,8 +106,14 @@ fun PropertyListScreen(modifier: Modifier = Modifier) {
                 .padding(16.dp)
                 .size(48.dp),
             shape = RoundedCornerShape(8.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            ),
             contentPadding = PaddingValues(0.dp)
-        ) { Text("+") }
+        ) {
+            Text("+")
+        }
     }
 
     if (showAddDialog) {
@@ -137,7 +152,7 @@ fun PropertiesList(
                     onClick = { onPropertyClick(pwt) },
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        // Distance or message
+                        // Distance
                         val distanceText = distanceTextFor(pwt, userLatLon)
                         Text(
                             text = distanceText,
@@ -178,15 +193,33 @@ fun AddPropertyDialog(
     onDismiss: () -> Unit,
     onAdd: (Property) -> Unit
 ) {
+    val context = LocalContext.current
+
     var address by remember { mutableStateOf("") }
     var postcode by remember { mutableStateOf("") }
     var instructions by remember { mutableStateOf("") }
-    var imagePath by remember { mutableStateOf("") }
+    var imagePath by remember { mutableStateOf<String?>(null) }
     var latitude by remember { mutableStateOf<Double?>(null) }
     var longitude by remember { mutableStateOf<Double?>(null) }
 
     var showMapPicker by remember { mutableStateOf(false) }
     var validationError by remember { mutableStateOf<String?>(null) }
+
+    // Content from native image selector stored as URI string in imagePath.
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        uri?.let {
+            // Try to take persistable permission so the URI remains accessible across restarts
+            try {
+                val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION
+                context.contentResolver.takePersistableUriPermission(it, takeFlags)
+            } catch (_: Exception) {
+
+            }
+            imagePath = it.toString()
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -200,7 +233,7 @@ fun AddPropertyDialog(
                     address = address.trim(),
                     postcode = postcode.trim(),
                     accessInstructions = instructions.ifBlank { null },
-                    imagePath = imagePath,
+                    imagePath = imagePath ?: "",
                     longitude = longitude,
                     latitude = latitude
                 )
@@ -217,8 +250,31 @@ fun AddPropertyDialog(
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(value = instructions, onValueChange = { instructions = it }, label = { Text("Access Instructions (optional)") }, modifier = Modifier.fillMaxWidth())
                 Spacer(modifier = Modifier.height(8.dp))
-//                OutlinedTextField(value = imagePath, onValueChange = { imagePath = it }, label = { Text("Image path (optional)") }, modifier = Modifier.fillMaxWidth())
-//                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Button(onClick = { imagePickerLauncher.launch("image/*") }) {
+                        Text("Select image")
+                    }
+                    Text(
+                        text = imagePath?.let { Uri.parse(it).lastPathSegment ?: it } ?: "No image selected",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                imagePath?.let { path ->
+                    Spacer(modifier = Modifier.height(8.dp))
+                    UriImage(
+                        uri = Uri.parse(path),
+                        modifier = Modifier
+                            .size(120.dp)
+                            .clip(RoundedCornerShape(8.dp)),
+                        contentDescription = "Selected image preview"
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
                 Text(
                     text = if (latitude != null && longitude != null)
                         "Coords: Lat: %.5f, Lng: %.5f".format(latitude, longitude)
@@ -248,6 +304,36 @@ fun AddPropertyDialog(
         )
     }
 }
+
+@Composable
+fun UriImage(
+    uri: Uri?,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null
+) {
+    val context = LocalContext.current
+
+    val bitmap by produceState<Bitmap?>(initialValue = null, key1 = uri) {
+        if (uri == null) {
+            value = null
+            return@produceState
+        }
+        value = withContext(Dispatchers.IO) {
+            try {
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream)
+                }
+            } catch (e: Exception) {
+                null
+            }
+        }
+    }
+
+    bitmap?.let {
+        Image(bitmap = it.asImageBitmap(), contentDescription = contentDescription, modifier = modifier)
+    }
+}
+
 
 private fun sortByDistance(
     list: List<PropertyWithTenantsUtilityBillsAndSuppliers>,
