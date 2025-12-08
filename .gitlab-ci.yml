@@ -27,7 +27,6 @@ unit_tests:
 
   script:
     # Execute tests via gradle wrapper CLI tool
-    - chmod +x gradlew
     - ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace || ./gradlew test --no-daemon --stacktrace
   artifacts:
     when: always
