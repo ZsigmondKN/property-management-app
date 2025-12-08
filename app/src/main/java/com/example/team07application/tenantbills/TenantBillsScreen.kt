@@ -35,7 +35,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.rememberCoroutineScope
 import com.example.team07application.utils.SendEmail
+import kotlinx.coroutines.coroutineScope
 
 
 @Composable
@@ -48,6 +50,7 @@ fun TenantBillsScreen(innerPadding: PaddingValues, modifier: Modifier = Modifier
 
     TenantList(
         tenantWithTenantBills = tenantsWithTenantBills,
+        tenantsViewModel = tenantsViewModel,
         modifier = modifier.padding(innerPadding),
         context
     )
@@ -57,7 +60,8 @@ fun TenantBillsScreen(innerPadding: PaddingValues, modifier: Modifier = Modifier
 
 
 @Composable
-fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Modifier = Modifier, context: Context){
+fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, tenantsViewModel : TenantViewModel,
+               modifier: Modifier = Modifier, context: Context){
     LazyColumn(modifier = modifier) {
         if (tenantWithTenantBills.isEmpty()) {
             item {
@@ -65,15 +69,15 @@ fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>, modifier: Mod
             }
         } else {
             items(tenantWithTenantBills) { twb ->
-                TenantCard(twb, context)
+                TenantCard(twb, tenantsViewModel, context)
             }
         }
     }
 }
 
 @Composable
-fun TenantCard(twb: TenantWithTenantBills, context: Context){
-
+fun TenantCard(twb: TenantWithTenantBills, tenantsViewModel: TenantViewModel, context: Context){
+    var address: String? = null
     if (twb.tenantBills.isNotEmpty()) {
         val unpaidCount = twb.tenantBills.count { !it.isPaid }
         val paidCount = twb.tenantBills.count { it.isPaid }
@@ -161,14 +165,22 @@ fun TenantCard(twb: TenantWithTenantBills, context: Context){
                                     )
                                 }
                                 if (calculations.second > 0) {
+                                    tenantsViewModel.tenantWithProperty.value.forEach { (id, propertyAddress) ->
+                                        if (twb.tenant.id == id) {
+                                            address = propertyAddress
+                                        }
+                                    }
                                     Button(
                                         onClick = {
+                                            makeUtilityTypeList(twb, tenantsViewModel)
                                             SendEmail(
                                                 "Bill Reminder",
                                                 context,
                                                 twb,
-                                                calculations.second
+                                                calculations.second,
+                                                address
                                             )
+
                                         },
                                         modifier = Modifier.fillMaxSize(),
                                         contentPadding = PaddingValues(
@@ -205,7 +217,11 @@ fun TenantCard(twb: TenantWithTenantBills, context: Context){
                                 }
                                 if (calculations.first > 0){
                                     Button(
-                                        onClick = {SendEmail("Bill Overdue", context, twb, calculations.first)},
+                                        onClick = {
+                                            makeUtilityTypeList(twb, tenantsViewModel)
+                                            SendEmail("Bill Overdue", context, twb,
+                                                calculations.first, null)
+                                                  },
                                         modifier = Modifier.fillMaxSize(),
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp))
                                     {
@@ -238,4 +254,10 @@ fun TenantCard(twb: TenantWithTenantBills, context: Context){
     }
 }
 
+
+   fun makeUtilityTypeList(twb: TenantWithTenantBills, tenantsViewModel: TenantViewModel){
+    twb.tenantBills.forEach { bill->
+        tenantsViewModel.loadUtilityType(bill.billId)
+    }
+}
 

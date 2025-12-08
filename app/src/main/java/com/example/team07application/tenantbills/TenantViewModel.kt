@@ -4,8 +4,13 @@ import android.app.Application
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.team07application.AppDatabase
 import com.example.team07application.relational.bill.TenantWithTenantBills
+import com.example.team07application.utilitybills.data.UtilityBill
+import com.mapbox.maps.extension.style.expressions.dsl.generated.id
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 
 class TenantViewModel(app: Application) : AndroidViewModel(app) {
@@ -13,6 +18,9 @@ class TenantViewModel(app: Application) : AndroidViewModel(app) {
 
     var tenantsWithTenantBills = mutableStateOf<List<TenantWithTenantBills>>(emptyList())
         private set
+    var tenantWithProperty = mutableStateOf<Map<Long, String?>>(emptyMap())
+        private set
+    var utilityType = mutableStateOf<List<String?>>(emptyList())
 
 
     init {
@@ -24,6 +32,27 @@ class TenantViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val tens = tenantDao.getTenantsWithBills()
             tenantsWithTenantBills.value = tens
+            tenantsWithTenantBills.value.forEach{(tenant, twb) ->
+                if(twb.isNotEmpty()) {
+                    getProperty(twb[0].billId, tenant.id)
+                }
+            }
+
+        }
+    }
+
+     fun loadUtilityType(billId: Long) {
+        viewModelScope.launch {
+            tenantDao.getUtilityTypeFromBillId(billId).collect { type ->
+                utilityType.value += type
+            }
+        }
+    }
+
+    fun getProperty(billId: Long, tenantId: Long){
+        viewModelScope.launch{
+            val prop = tenantDao.getTenantWithPropertyFromTenantId(billId)
+            tenantWithProperty.value += (tenantId to prop)
         }
     }
 }

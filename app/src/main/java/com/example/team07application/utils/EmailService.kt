@@ -29,9 +29,10 @@ fun CalculateDays(date: Instant?): Long {
     val days = ChronoUnit.DAYS.between(dateLocal, nowLocal)
     return days
 }
-fun SendEmail(text: String, context: Context, twb: TenantWithTenantBills, billCount: Int){
+fun SendEmail(text: String, context: Context, twb: TenantWithTenantBills,
+              billCount: Int, address: String?){
     var content = ""
-    var count = 1
+    var count = 0
     if(text == "Bill Reminder") {
         content = "You have $billCount upcoming unpaid bill(s)\n\n"
         twb.tenantBills.forEach { bill ->
@@ -53,7 +54,7 @@ fun SendEmail(text: String, context: Context, twb: TenantWithTenantBills, billCo
     val intent = Intent(Intent.ACTION_SENDTO).apply{
         data = Uri.parse("mailto:")
         putExtra(Intent.EXTRA_EMAIL, arrayOf(twb.tenant.email))
-        putExtra(Intent.EXTRA_SUBJECT, text)
+        putExtra(Intent.EXTRA_SUBJECT, address)
         putExtra(Intent.EXTRA_TEXT, content)
     }
     context.startActivity(intent)
