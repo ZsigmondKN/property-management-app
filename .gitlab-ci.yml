@@ -1,4 +1,4 @@
-image: gradle:8.13-jdk17
+image: cimg/android:2025.12
 
 stages:
   - test
@@ -23,8 +23,7 @@ unit_tests:
 
   # Debug lines: REMOVE ME
   before_script:
-    - java -version || true
-    - which java
+    - yes | sdkmanager --licenses # Accept android SDK license
 
   script:
     # Execute tests via gradle wrapper CLI tool
