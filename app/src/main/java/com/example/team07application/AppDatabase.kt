@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
     PropertyUtilityBillCrossRef::class,
     TenantBill::class,
     PropertyUtilitySupplierCrossRef::class],
-    version = 9, exportSchema = false)
+    version = 10, exportSchema = false)
 @TypeConverters(DateConverters::class)
 abstract class AppDatabase : RoomDatabase() {
 

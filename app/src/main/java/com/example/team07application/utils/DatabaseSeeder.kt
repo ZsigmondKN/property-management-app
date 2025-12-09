@@ -64,5 +64,6 @@ class DatabaseSeeder {
         // Associate tenants to the bill (with amounts)
         billDao.addTenantToBill(TenantBill(tenantId = 1, billId = 1, amount = 60.0, datePaid = null, isPaid = false, dueDate = Instant.parse("2025-12-14T00:00:00Z")))
         billDao.addTenantToBill(TenantBill(tenantId = 2, billId = 1, amount = 60.0, datePaid = null, isPaid = false, dueDate = Instant.parse("2025-11-23T00:00:00Z")))
+
     }
 }
