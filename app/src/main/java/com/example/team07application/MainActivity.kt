@@ -36,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.team07application.properties.list.PropertyListScreen
 import com.example.team07application.tenantbills.TenantBillsScreen
-import com.example.team07application.testing.TestingScreen
 import com.example.team07application.ui.theme.Team07ApplicationTheme
 import com.example.team07application.utilitybills.UtilityBillsListScreen
 import com.example.team07application.utils.Navigator
@@ -153,8 +152,7 @@ fun PermissionSettings(context: Context, onDismiss: () -> Unit){
 enum class ScreenID {
     PROPERTIES,
     UTILITY_BILLS,
-    TENANT_BILLS,
-    TESTING
+    TENANT_BILLS
 }
 
 data class NavigationComponent(
@@ -177,8 +175,7 @@ data class NavigationComponent(
 val navigationList = listOf(
     NavigationComponent("Properties", Icons.Filled.HolidayVillage, Icons.Outlined.HolidayVillage, ScreenID.PROPERTIES),
     NavigationComponent("Utility Bills", Icons.Filled.Receipt, Icons.Outlined.Receipt, ScreenID.UTILITY_BILLS),
-    NavigationComponent("Tenant Bills", Icons.Filled.Description, Icons.Outlined.Description, ScreenID.TENANT_BILLS),
-    NavigationComponent("Testing", Icons.Filled.Science, Icons.Outlined.Science, ScreenID.TESTING)
+    NavigationComponent("Tenant Bills", Icons.Filled.Description, Icons.Outlined.Description, ScreenID.TENANT_BILLS)
 )
 
 
@@ -206,9 +203,6 @@ fun NavigationComponents(
                         ScreenID.TENANT_BILLS -> navigator.clearTo("Tenant Bills", content = {
                             padding ->
                             TenantBillsScreen(innerPadding = padding)
-                        })
-                        ScreenID.TESTING -> navigator.clearTo("Testing", content= {
-                                padding -> TestingScreen(innerPadding = padding)
                         })
                     }
                 },
