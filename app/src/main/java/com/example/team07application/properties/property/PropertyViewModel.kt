@@ -8,6 +8,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.team07application.AppDatabase
+import com.example.team07application.properties.data.Property
 import com.example.team07application.relational.property.PropertyTenantCrossRef
 import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
 import com.example.team07application.tenant.data.Tenant
@@ -24,30 +25,28 @@ class PropertyViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun syncAccessInstructions(propertyId: Long, newDirections: String) {
+    fun syncProperty(propertyId: Long, newProperty: Property) {
         viewModelScope.launch {
-            if (newDirections.isBlank()) {
-                propertyDao.deleteAccessInstructions(propertyId)
-            } else {
-                propertyDao.updateAccessInstructions(propertyId, newDirections)
+            if (propertyDetails?.property != newProperty) {
+                propertyDao.updateProperty(newProperty)
             }
             loadPropertyDetails(propertyId)
         }
     }
 
-    fun syncTenantList(propertyId: Long, newTenantList: SnapshotStateList<Tenant>) {
+    fun syncTenantList(propertyId: Long, newTenantList: List<Tenant>) {
         viewModelScope.launch {
             val originalTenants = propertyDetails?.tenants ?: emptyList()
             val newTenantIds = newTenantList.map { it.id }
             val originalTenantIds = originalTenants.map { it.id }
 
-            originalTenants.forEach { oldTenant ->
+            originalTenants.toList().forEach { oldTenant ->
                 if (oldTenant.id !in newTenantIds) {
                     tenantDao.deleteTenant(oldTenant.id)
                 }
             }
 
-            newTenantList.forEach { newTenant ->
+            newTenantList.toList().forEach { newTenant ->
                 if (newTenant.id in originalTenantIds) {
                     val originalTenant = originalTenants.find { it.id == newTenant.id}
                     if (originalTenant != newTenant) { tenantDao.updateTenant(newTenant) }
