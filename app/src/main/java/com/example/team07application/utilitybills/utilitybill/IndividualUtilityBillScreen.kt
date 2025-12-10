@@ -1,8 +1,8 @@
 package com.example.team07application.utilitybills.utilitybill
 
 
-import android.graphics.Bitmap
-import android.graphics.ImageDecoder
+import android.content.Context
+import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -44,6 +43,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,14 +53,19 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.team07application.LocalNavigator
 import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
 import com.example.team07application.tenant.data.Tenant
+import com.example.team07application.utilitysuppliers.data.UtilitySupplier
+import java.io.File
+import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 @Composable
@@ -70,11 +75,28 @@ fun IndividualUtilityBillScreen(
     viewModel: IndividualUtilityBillViewModel = viewModel()
 ) {
     var isEditing by remember { mutableStateOf(false) }
+    val bill = billWithTenants.bill
     val propertyId = billWithTenants.bill.propertyId
+
+    var remindMeMillis by remember(bill.id) {
+        mutableStateOf(bill.remindMeDate?.toEpochMilli())
+    }
+    var imagePath by remember(bill.id) {
+        mutableStateOf(bill.imageAttachmentPath)
+    }
+    var amountText by remember(bill.id) {
+        mutableStateOf(bill.amount.toString())
+    }
+    val currentBillAmount = amountText.toDoubleOrNull() ?: bill.amount
+
+    var selectedSupplierId by remember(bill.id) {
+        mutableLongStateOf(bill.utilitySupplierId)
+    }
     LaunchedEffect(propertyId) {
         viewModel.loadTenantsForProperty(propertyId)
     }
     val propertyTenants = viewModel.propertyTenants
+    val propertySuppliers = viewModel.propertySuppliers
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -82,38 +104,52 @@ fun IndividualUtilityBillScreen(
         verticalArrangement = Arrangement.Top
     ) {
         item {
-            UtilityBillInfo(billWithTenants,
-                isEditing = isEditing)
-        }
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.End
-            ) {
-                TextButton(
-                    onClick = { isEditing = !isEditing }
-                ) {
-                    Icon(
-                        imageVector = if (isEditing) Icons.Default.Cancel else Icons.Default.Edit,
-                        contentDescription = if (isEditing) "Finish editing" else "Edit"
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(if (isEditing) "Cancel" else "Edit")
-                }
-            }
+            UtilityBillInfo(
+                billWithTenants,
+                isEditing = isEditing,
+                remindMeMillis = remindMeMillis,
+                imagePath = imagePath,
+                amountText = amountText,
+                suppliers = propertySuppliers,
+                selectedSupplierId = selectedSupplierId,
+                onEditToggle = { isEditing = !isEditing},
+                onAmountChange = {amountText = it},
+                onSupplierChange = { selectedSupplierId = it},
+                onReminderDateChanged = { millis -> remindMeMillis = millis },
+                onImagePathChanged = { path -> imagePath = path }
+            )
         }
         item {
             TenantSlidersSection(
                 billWithTenants,
                 propertyTenants = propertyTenants,
                 isEditing = isEditing,
+                billAmount = currentBillAmount,
                 onSaveClick = { amountsPerTenant, dueDatesMillis ->
                     viewModel.saveTenantAmounts(
                         billId = billWithTenants.bill.id,
                         amounts = amountsPerTenant,
                         dueDatesMillis = dueDatesMillis
+                    )
+
+                    viewModel.updateRemindMeDate(
+                        billId = bill.id,
+                        millis = remindMeMillis
+                    )
+
+                    viewModel.updateImageAttachment(
+                        billId = bill.id,
+                        imagePath = imagePath
+                    )
+
+                    viewModel.updateBillAmount(
+                        billId = bill.id,
+                        amount = currentBillAmount
+                    )
+
+                    viewModel.updateSupplier(
+                        billId = bill.id,
+                        supplierId = selectedSupplierId
                     )
                 }
             )
@@ -124,120 +160,285 @@ fun IndividualUtilityBillScreen(
 @Composable
 fun UtilityBillInfo(
     billWithTenants: UtilityBillWithTenantsBills,
-    isEditing: Boolean
+    isEditing: Boolean,
+    remindMeMillis: Long?,
+    imagePath: String?,
+    amountText: String,
+    suppliers: List<UtilitySupplier>,
+    selectedSupplierId: Long?,
+    onEditToggle: () -> Unit,
+    onAmountChange: (String) -> Unit,
+    onSupplierChange: (Long) -> Unit,
+    onReminderDateChanged: (Long?) -> Unit,
+    onImagePathChanged: (String?) -> Unit
 ) {
     val bill = billWithTenants.bill
-    val supplier = billWithTenants.utilitySupplier
+
+    var showModal by remember { mutableStateOf(false)}
+
+    val reminderLabel = remindMeMillis?.let { convertMillisToDate(it)} ?: "Add reminder date"
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp)
     ) {
-        // Bill Amount & Supplier
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            OutlinedTextField(
-                value = "£${"%,.2f".format(bill.amount)}",
-                onValueChange = {},
-                enabled = isEditing,
-                readOnly = !isEditing,
-                label = { Text("Amount" ) },
-                modifier = Modifier
-                    .weight(1f)
-            )
-            Spacer(modifier = Modifier.width(16.dp))
-            OutlinedTextField(
-                value = supplier.name,
-                onValueChange = {},
-                enabled = isEditing,
-                readOnly = !isEditing,
-                label = { Text("Supplier" ) },
-                modifier = Modifier
-                    .weight(1f)
-            )
-
-        }
-        // Utility bill remind me date and invoice upload button
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onEditToggle) {
+                Icon(
+                    imageVector = if (isEditing) Icons.Default.Cancel else Icons.Default.Edit,
+                    contentDescription = if (isEditing) "Finish editing" else "Edit"
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(if (isEditing) "Cancel" else "Edit")
+            }
+        }
+        // Bill Amount & Supplier
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.medium
         ) {
             Row(
+                modifier = Modifier.fillMaxWidth()
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = amountText,
+                    onValueChange = {if (isEditing) onAmountChange(it)},
+                    enabled = isEditing,
+                    readOnly = !isEditing,
+                    label = { Text("Amount (£)" ) },
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(16.dp))
+                SupplierDropdown(
+                    suppliers = suppliers,
+                    selectedSupplierId = selectedSupplierId,
+                    isEditing = isEditing,
+                    onSupplierSelected = onSupplierChange,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Remind me date
+        Card(
+            modifier = Modifier.fillMaxWidth()
+                .clickable(enabled = isEditing) {
+                    showModal = true
+                },
+            shape = MaterialTheme.shapes.medium
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     imageVector = Icons.Default.CalendarMonth,
-                    contentDescription = "Add reminder date"
+                    contentDescription = "Add reminder date",
+                    tint = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Column {
                     Text(
-                        text = "Remind me date",
-                        style = MaterialTheme.typography.bodyMedium
+                        text = reminderLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier
                     )
                     Text(
-                        text = "Optional",
+                        text = "Remind me date, Optional",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
-            RequestContentPermission()
         }
+
+        // Date picker dialog
+        if (showModal) {
+            DatePickerModal(
+                onDateSelected = { millis ->
+                    onReminderDateChanged(millis)
+                    showModal = false
+                },
+                onDismiss = { showModal = false }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Invoice
+        InvoiceSection(
+            billId = bill.id,
+            isEditing = isEditing,
+            currentImagePath = imagePath,
+            onImageSaved = { savedPath ->
+                onImagePathChanged(savedPath)
+            }
+        )
     }
 }
 
 @Composable
-fun RequestContentPermission() {
-    var imageUri by remember {
-        mutableStateOf<Uri?>(null)
-    }
+fun InvoiceSection(
+    billId: Long,
+    isEditing: Boolean,
+    currentImagePath: String?,
+    onImageSaved: (String?) -> Unit
+) {
     val context = LocalContext.current
-    val bitmap = remember {
-        mutableStateOf<Bitmap?>(null)
+
+    var imagePath by remember(billId, currentImagePath) {
+        mutableStateOf(currentImagePath)
     }
-    val launcher = rememberLauncherForActivityResult(contract =
-        ActivityResultContracts.GetContent()) { uri: Uri? ->
-        imageUri = uri
+    var showFullImage by remember { mutableStateOf(false)}
+    val bitmap = remember(imagePath) {
+        imagePath?.let { BitmapFactory.decodeFile(it) }
     }
-    // access gallery for invoice upload
-    Column() {
-        Button(onClick = {
-            launcher.launch("image/*")
-        }) {
-            Text("Add Invoice")
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val savedPath = saveImageToInternalStorage(context, uri, billId)
+            imagePath = savedPath
+            onImageSaved(savedPath)
         }
-        Spacer(modifier = Modifier.height(12.dp))
+    }
 
-        imageUri?.let {
-            val source = ImageDecoder
-                .createSource(context.contentResolver, it)
-            bitmap.value = ImageDecoder.decodeBitmap(source)
+    Column(
+        modifier = Modifier.fillMaxWidth()
+    ) {
 
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(enabled = bitmap != null) {
+                    if (bitmap != null) {
+                        showFullImage = true
+                    }
+                },
+            shape = MaterialTheme.shapes.medium
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp)
+            ) {
+                if (bitmap != null) {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = "Invoice image",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(220.dp)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                } else {
+                    Text(
+                        text = "No invoice attached",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 16.dp)
+                    )
+                }
 
-            bitmap.value?.let { btm ->
-                Image(bitmap = btm.asImageBitmap(),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .padding(top = 8.dp)
-                        .size(200.dp)
+                if (isEditing) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        //Remove invoice button
+                        if (imagePath != null) {
+                            TextButton(
+                                onClick = {
+                                    try {
+                                        File(imagePath!!).delete()
+                                    } catch (_: Exception) {
+
+                                    }
+
+                                    imagePath = null
+                                    onImageSaved(null)
+                                }
+                            ) {
+                                Text("Remove invoice")
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+                        Button(
+                            onClick = { launcher.launch("image/*")}
+                        ) {
+                            Text(if (imagePath == null) "Add invoice" else "Replace invoice")
+                        }
+                    }
+                }
+            }
+
+        }
+    }
+    if (showFullImage && bitmap != null) {
+        Dialog(
+            onDismissRequest = { showFullImage = false}
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp)
+                    .clickable { showFullImage = false },
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = "Full invoice image",
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
     }
+}
+
+fun saveImageToInternalStorage(
+    context: Context,
+    uri: Uri,
+    billId: Long
+): String {
+    val invoiceDir = File(context.filesDir, "invoices")
+    if (!invoiceDir.exists()) {
+        invoiceDir.mkdirs()
+    }
+
+    val file = File(
+        invoiceDir,
+        "bill_${billId}_${System.currentTimeMillis()}.jpg"
+    )
+
+    context.contentResolver.openInputStream(uri).use { input ->
+        FileOutputStream(file).use { output ->
+            input?.copyTo(output)
+        }
+    }
+    return file.absolutePath
 }
 
 @Composable
 fun TenantSlider(
     tenantName: String,
     billWithTenants: UtilityBillWithTenantsBills,
+    billAmount: Double,
     percentage: Float,
+    amountText: String,
+    onAmountChange: (String) -> Unit,
     onPercentageChange: (Float) -> Unit,
     onAddDueDateClick: () -> Unit,
     onRemove: () -> Unit,
@@ -284,11 +485,13 @@ fun TenantSlider(
 
                 // adjusted amount from tenant slider percentage
                 OutlinedTextField(
-                    value = "£${"%,.2f".format(bill.amount * (percentage / 100))}",
-                    onValueChange = {},
-                    enabled = false,
-                    readOnly = true,
-                    label = { Text("Amount") },
+                    value = amountText,
+                    onValueChange = { newText ->
+                        onAmountChange(newText)
+                    },
+                    enabled = !readOnly,
+                    readOnly = readOnly,
+                    label = { Text("Amount (£)") },
                     modifier = Modifier.width(110.dp)
                 )
             }
@@ -338,6 +541,7 @@ fun TenantSlidersSection(
     billWithTenants: UtilityBillWithTenantsBills,
     propertyTenants: List<Tenant>,
     isEditing: Boolean,
+    billAmount: Double,
     onSaveClick: (amounts: Map<Long, Double>, dueDatesMillis: Map<Long, Long?>) -> Unit
 ) {
     val bill = billWithTenants.bill
@@ -460,15 +664,42 @@ fun TenantSlidersSection(
                 }
             }
         }
+        val sharesCents = remember(billAmount, selectedTenantId, percentages) {
+            computeSharesCents(billAmount, selectedTenantId, percentages)
+        }
 
         selectedTenantId.forEach { tenantId ->
             val tenant = propertyTenants.firstOrNull { it.id == tenantId} ?: return@forEach
             val pct = percentages[tenantId] ?: 0f
             val dueDateForTenant = dueDates[tenantId]
 
+            val cents = sharesCents[tenantId] ?: 0
+            val amountText = String.format("%.2f", cents /100.0)
+
             TenantSlider(
                 tenantName = tenant.name,
                 percentage = pct,
+                amountText = amountText,
+                onAmountChange = { newText ->
+                    if (!readOnly) {
+                        val cleaned = newText
+                            .replace("£", "")
+                            .replace(",", "")
+                            .trim()
+                        val newAmount = cleaned.toDoubleOrNull()
+                        if (newAmount != null && billAmount > 0.0) {
+                            val newPct = ((newAmount/billAmount)*100.0)
+                                .toFloat()
+                                .coerceIn(0f, 100f)
+
+                            percentages = onPercentageChanged(
+                                current = percentages,
+                                changedId = tenantId,
+                                newValue = newPct
+                            )
+                        }
+                    }
+                },
                 onPercentageChange = { newValue ->
                     if (!readOnly) {
                         percentages = onPercentageChanged(
@@ -484,6 +715,7 @@ fun TenantSlidersSection(
                     }
                 },
                 billWithTenants = billWithTenants,
+                billAmount = billAmount,
                 onRemove = {
                     if (!readOnly) {
                         val newIds = selectedTenantId.filterNot { it == tenantId }
@@ -506,14 +738,10 @@ fun TenantSlidersSection(
                 Button(
                     enabled = selectedTenantId.isNotEmpty(),
                     onClick = {
-                        val billAmount = billWithTenants.bill.amount
                         val amounts: Map<Long, Double> =
-                            percentages
+                            sharesCents
                                 .filterKeys { it in selectedTenantId.toSet() }
-                                .mapValues { (_, pct) ->
-                                    val share = billAmount * (pct / 100f)
-                                    String.format("%.2f", share).toDouble()
-                                }
+                                .mapValues { (_, cents) -> cents / 100.0 }
                         onSaveClick(
                             amounts,
                             dueDates
@@ -576,6 +804,86 @@ fun DatePickerModal(
 fun convertMillisToDate(millis: Long): String {
     val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
     return formatter.format(Date(millis))
+}
+
+@Composable
+fun SupplierDropdown(
+    suppliers: List<UtilitySupplier>,
+    selectedSupplierId: Long?,
+    isEditing: Boolean,
+    onSupplierSelected: (Long) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    val selectedName = suppliers
+        .firstOrNull { it.id == selectedSupplierId }
+        ?.name ?: ""
+
+    Box(modifier = modifier) {
+        OutlinedTextField(
+            value = selectedName,
+            onValueChange = {},
+            readOnly = true,
+            enabled = isEditing,
+            label = { Text("Supplier") },
+            modifier = Modifier
+                .fillMaxWidth()
+        )
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            suppliers.forEach { supplier ->
+                DropdownMenuItem(
+                    text = { Text(supplier.name) },
+                    onClick = {
+                        onSupplierSelected(supplier.id)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
+}
+
+
+
+private fun computeSharesCents(
+    billAmount: Double,
+    selectedTenantIds: List<Long>,
+    percentages: Map<Long, Float>
+): Map<Long, Int> {
+    if (billAmount <= 0.0 || selectedTenantIds.isEmpty()) return emptyMap()
+
+    val totalCents = (billAmount * 100).roundToInt()
+
+    val baseSharesCents: MutableMap<Long, Int> = selectedTenantIds.associateWith { id ->
+        val pct = percentages[id] ?: 0f
+        val exactCents = billAmount * (pct / 100f) * 100.0
+        exactCents.toInt()
+    }.toMutableMap()
+
+    val baseTotal = baseSharesCents.values.sum()
+    var remaining = totalCents - baseTotal
+
+    if (remaining != 0) {
+        val sortedIds = selectedTenantIds.sortedByDescending { id ->
+            val pct = percentages[id] ?: 0f
+            val exactCents = billAmount * (pct / 100f) * 100.0
+            exactCents - floor(exactCents)
+        }
+
+        val delta = if (remaining > 0) 1 else -1
+        for (id in sortedIds) {
+            if (remaining == 0) break
+            baseSharesCents[id] = baseSharesCents[id]!! + delta
+            remaining -= delta
+        }
+    }
+
+    return baseSharesCents
 }
 
 private fun onTenantRemoved(

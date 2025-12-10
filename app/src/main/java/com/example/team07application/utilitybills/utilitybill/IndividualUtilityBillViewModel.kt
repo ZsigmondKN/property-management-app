@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.team07application.AppDatabase
 import com.example.team07application.tenant.data.Tenant
 import com.example.team07application.tenantbills.data.TenantBill
+import com.example.team07application.utilitysuppliers.data.UtilitySupplier
 import kotlinx.coroutines.launch
 import java.time.Instant
 
@@ -19,10 +20,42 @@ class IndividualUtilityBillViewModel(app: Application) : AndroidViewModel(app) {
     var propertyTenants by mutableStateOf<List<Tenant>>(emptyList())
         private set
 
+    var propertySuppliers by mutableStateOf<List<UtilitySupplier>>(emptyList())
+        private set
+
     fun loadTenantsForProperty(propertyId: Long) {
         viewModelScope.launch {
             val relation = propertyDao.getPropertyWithTenantsUtilityBillsAndSuppliers(propertyId)
             propertyTenants = relation?.tenants ?: emptyList()
+            propertySuppliers = relation?.utilitySuppliers ?: emptyList()
+        }
+    }
+
+    fun updateSupplier(billId: Long, supplierId: Long) {
+        viewModelScope.launch {
+            billDao.updateSupplier(billId, supplierId)
+        }
+    }
+
+    fun updateBillAmount(
+        billId: Long,
+        amount: Double
+    ) {
+        viewModelScope.launch {
+            billDao.updateBillAmount(billId, amount)
+        }
+    }
+
+    fun updateRemindMeDate(billId: Long, millis: Long?) {
+        viewModelScope.launch {
+            val instant = millis?.let { Instant.ofEpochMilli(it)}
+            billDao.updateRemindMeDate(billId, instant)
+        }
+    }
+
+    fun updateImageAttachment(billId: Long, imagePath: String?){
+        viewModelScope.launch {
+            billDao.updateImageAttachmentPath(billId, imagePath)
         }
     }
 
