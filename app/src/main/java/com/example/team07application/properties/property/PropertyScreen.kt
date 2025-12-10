@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Check
@@ -20,6 +22,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,8 +33,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -114,44 +117,66 @@ fun PropertyDetails(
     onAddTenant: () -> Unit
 ) {
     Column(
-        modifier = Modifier.padding(20.dp)
+        modifier = Modifier.padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        PropertyAddress(property, onUpdateProperty, isEditing)
 
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.height(160.dp)
-        ) {
-            PropertyInfo(
-                property = property,
-                onUpdateProperty = onUpdateProperty,
-                modifier = Modifier.weight(0.4f),
-                isEditing = isEditing
-            )
-            PropertyPicture(modifier = Modifier.weight(0.6f))
+        if (isEditing) {
+            Card {
+                Column(Modifier.padding(16.dp).fillMaxWidth()) {
+                    PropertyAddress(property, onUpdateProperty)
+                }
+            }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Card {
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .height(190.dp)
+                    .padding(16.dp)
+                    .fillMaxWidth()
+            ) {
+                PropertyInfo(
+                    property = property,
+                    onUpdateProperty = onUpdateProperty,
+                    modifier = Modifier.weight(0.35f),
+                    isEditing = isEditing
+                )
+                Spacer(modifier = Modifier.width(16.dp))
+                PropertyPicture(modifier = Modifier.weight(0.65f))
+            }
+        }
 
-        PropertyAccessInstructions(property, onUpdateProperty, isEditing)
-        PropertyTenantsList(tenantList, isEditing, onUpdateTenant, onRemoveTenant, onAddTenant)
+        Card {
+            Column(Modifier.padding(16.dp).fillMaxWidth()) {
+                PropertyAccessInstructions(property, onUpdateProperty, isEditing)
+            }
+        }
+        Card {
+            Column(Modifier.padding(16.dp).fillMaxWidth()) {
+                PropertyTenantsList(
+                    tenantList,
+                    isEditing,
+                    onUpdateTenant,
+                    onRemoveTenant,
+                    onAddTenant
+                )
+            }
+        }
     }
 }
 
 @Composable
 fun PropertyAddress(
     property: Property,
-    onUpdateProperty: (Property) -> Unit,
-    isEditing: Boolean
+    onUpdateProperty: (Property) -> Unit
 ) {
-    if (isEditing) {
-        TextInput(
-            label = "Address",
-            text = property.address,
-            onChange = { onUpdateProperty(property.copy(address = it)) }
-        )
-        Spacer(modifier = Modifier.height(20.dp))
-    }
+    TextInput(
+        label = "Address",
+        text = property.address,
+        onChange = { onUpdateProperty(property.copy(address = it)) }
+    )
 }
 
 @Composable
@@ -162,14 +187,16 @@ fun PropertyInfo(
     isEditing: Boolean
 ) {
     Column(
-        modifier = modifier.fillMaxHeight()
+        modifier = modifier.fillMaxHeight(),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        PropertyPostcode(property, onUpdateProperty, isEditing)
-        Spacer(modifier = Modifier.height(5.dp))
+        Column {
+            PropertyPostcode(property, onUpdateProperty, isEditing)
+        }
         Button(
+            modifier = Modifier.fillMaxWidth(),
             onClick = { /* Handle click */ },
             contentPadding = PaddingValues(horizontal = 16.dp),
-            shape = RoundedCornerShape(12.dp),
             content = {
                 Icon(
                     imageVector = Icons.Filled.LocationOn,
@@ -183,11 +210,16 @@ fun PropertyInfo(
 
 @Composable
 fun PropertyPicture(modifier: Modifier = Modifier) {
-    Image(
-        painter = painterResource(id = R.drawable.property_picture_01),
-        contentDescription = "Property picture",
+    Box(
         modifier = modifier.fillMaxSize()
-    )
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.property_picture_01),
+            contentDescription = "Property picture",
+            modifier = Modifier.fillMaxHeight()
+                .clip(MaterialTheme.shapes.medium)
+        )
+    }
 }
 
 @Composable
@@ -196,7 +228,7 @@ fun PropertyPostcode(
     onUpdateProperty: (Property) -> Unit,
     isEditing: Boolean
 ) {
-    Text(text = "Postcode", textDecoration = TextDecoration.Underline)
+    Title("Postcode")
     if (isEditing) {
         TextInput(
             label = "Postcode",
@@ -204,7 +236,7 @@ fun PropertyPostcode(
             onChange = { onUpdateProperty(property.copy(postcode = it)) }
         )
     } else {
-        Text(property.postcode, fontSize = 20.sp, color = MaterialTheme.colorScheme.onBackground)
+        Text(property.postcode, fontSize = 20.sp)
     }
 }
 
@@ -216,9 +248,11 @@ fun PropertyAccessInstructions(
 ) {
     val accessInstructions = property.accessInstructions
     if (!accessInstructions.isNullOrBlank()) {
-        Text(text = "Property Access Instructions", textDecoration = TextDecoration.Underline)
+        Title("Property Access Instructions")
         if (isEditing) {
-            Row {
+            Row (
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 TextInput(
                     label = "Access Instructions",
                     text = property.accessInstructions,
@@ -227,7 +261,10 @@ fun PropertyAccessInstructions(
                 IconButton(
                     onClick = { onUpdateProperty(property.copy(accessInstructions = "")) }
                 ) {
-                    Icon(Icons.Default.Delete, contentDescription = "Delete Tenant")
+                    Icon(imageVector = Icons.Default.Delete,
+                        contentDescription = "Delete Access Instructions",
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
             }
         } else {
@@ -252,10 +289,12 @@ fun PropertyTenantsList(
     maxItemsCount: Int = 3
 ) {
     if (tenants.isNotEmpty()) {
-        Text(text = "Tenants:", textDecoration = TextDecoration.Underline)
+        Title("Tenants")
         tenants.forEachIndexed { index, tenant ->
             if (isEditing) {
-                Row {
+                Row (
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     TextInput(
                         label = "Tenant ${index + 1}",
                         text = tenant.name,
@@ -264,7 +303,10 @@ fun PropertyTenantsList(
                     IconButton(
                         onClick = { onRemoveTenant(index) }
                     ) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete Tenant")
+                        Icon(imageVector = Icons.Default.Delete,
+                            contentDescription = "Delete Tenant",
+                            modifier = Modifier.size(24.dp)
+                        )
                     }
                 }
             } else {
@@ -278,6 +320,16 @@ fun PropertyTenantsList(
             Text("Add Tenant")
         }
     }
+}
+
+@Composable
+fun Title(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(bottom = 8.dp)
+    )
 }
 
 @Composable
