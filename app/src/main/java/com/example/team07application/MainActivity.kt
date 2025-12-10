@@ -226,9 +226,9 @@ val LocalLocationViewModel = staticCompositionLocalOf<LocationViewModel> {
 fun NavigationScaffold() {
     val navigator = LocalNavigator.current
 
-    // Initialise navigator by going to the tenant bills page
+    // Initialise navigator by going to the Utility Bills page
     if (navigator.current == null) {
-        navigator.to("Tenant Bills", content = { padding -> TenantBillsScreen(innerPadding = padding) })
+        navigator.to("Utility Bills", content = { padding -> UtilityBillsListScreen(innerPadding = padding) })
     }
 
     // This will catch android swipe gestures
