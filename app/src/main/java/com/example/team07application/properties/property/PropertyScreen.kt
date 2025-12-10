@@ -171,22 +171,8 @@ fun PropertyDetails(
             }
         }
 
-        Card {
-            Column(Modifier.padding(16.dp).fillMaxWidth()) {
-                PropertyAccessInstructions(property, onUpdateProperty, isEditing)
-            }
-        }
-        Card {
-            Column(Modifier.padding(16.dp).fillMaxWidth()) {
-                PropertyTenantsList(
-                    tenantList,
-                    isEditing,
-                    onUpdateTenant,
-                    onRemoveTenant,
-                    onAddTenant
-                )
-            }
-        }
+        PropertyAccessInstructions(property, onUpdateProperty, isEditing)
+        PropertyTenantsList(tenantList, isEditing, onUpdateTenant, onRemoveTenant, onAddTenant)
     }
 }
 
@@ -270,36 +256,46 @@ fun PropertyAccessInstructions(
     isEditing: Boolean,
 ) {
     val accessInstructions = property.accessInstructions
-    if (!accessInstructions.isNullOrBlank()) {
-        Title("Property Access Instructions")
-        if (isEditing) {
-            Row (
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextInput(
-                    label = "Access Instructions",
-                    text = property.accessInstructions,
-                    onChange = { onUpdateProperty(property.copy(accessInstructions = it)) }
-                )
-                IconButton(
-                    onClick = { onUpdateProperty(property.copy(accessInstructions = "")) }
-                ) {
-                    Icon(imageVector = Icons.Default.Delete,
-                        contentDescription = "Delete Access Instructions",
-                        modifier = Modifier.size(24.dp)
-                    )
+    if (accessInstructions.isNullOrBlank() && !isEditing) return
+
+        Card {
+            Column(Modifier.padding(16.dp).fillMaxWidth()) {
+                Title("Property Access Instructions")
+                if (!accessInstructions.isNullOrBlank()) {
+                    if (isEditing) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TextInput(
+                                label = "Access Instructions",
+                                text = property.accessInstructions,
+                                onChange = { onUpdateProperty(property.copy(accessInstructions = it)) }
+                            )
+                            IconButton(
+                                onClick = { onUpdateProperty(property.copy(accessInstructions = "")) }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = "Delete Access Instructions",
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                        }
+                    } else {
+                        Text(property.accessInstructions)
+                    }
+                }
+
+                if (accessInstructions.isNullOrBlank() && isEditing) {
+                    Button(
+                        onClick = { onUpdateProperty(property.copy(accessInstructions = "New instruction")) }
+                    ) {
+                        Text("Add Access Instruction")
+                    }
                 }
             }
-        } else {
-            Text(property.accessInstructions)
         }
-    } else if (isEditing) {
-        Button(
-            onClick = { onUpdateProperty(property.copy(accessInstructions = "New instruction")) }
-        ) {
-            Text("Add Access Instruction")
-        }
-    }
+
 }
 
 @Composable
@@ -311,36 +307,41 @@ fun PropertyTenantsList(
     onAddTenant: () -> Unit,
     maxItemsCount: Int = 3
 ) {
-    if (tenants.isNotEmpty()) {
-        Title("Tenants")
-        tenants.forEachIndexed { index, tenant ->
-            if (isEditing) {
-                Row (
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextInput(
-                        label = "Tenant ${index + 1}",
-                        text = tenant.name,
-                        onChange = { onUpdateTenant(index, tenant.copy(name = it)) }
-                    )
-                    IconButton(
-                        onClick = { onRemoveTenant(index) }
+    if (tenants.isEmpty() && !isEditing) return
+
+    Card {
+        Column(Modifier.padding(16.dp).fillMaxWidth()) {
+            Title("Tenants")
+            tenants.forEachIndexed { index, tenant ->
+                if (isEditing) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(imageVector = Icons.Default.Delete,
-                            contentDescription = "Delete Tenant",
-                            modifier = Modifier.size(24.dp)
+                        TextInput(
+                            label = "Tenant ${index + 1}",
+                            text = tenant.name,
+                            onChange = { onUpdateTenant(index, tenant.copy(name = it)) }
                         )
+                        IconButton(
+                            onClick = { onRemoveTenant(index) }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = "Delete Tenant",
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
                     }
+                } else {
+                    Text(tenant.name)
                 }
-            } else {
-                Text(tenant.name)
             }
-        }
-    }
-    if (isEditing && tenants.size < maxItemsCount) {
-        Spacer(modifier = Modifier.height(8.dp))
-        Button(onClick = onAddTenant) {
-            Text("Add Tenant")
+            if (isEditing && tenants.size < maxItemsCount) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(onClick = onAddTenant) {
+                    Text("Add Tenant")
+                }
+            }
         }
     }
 }
