@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,13 +28,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateList
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -44,20 +36,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 import com.example.team07application.R
-import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
 import com.example.team07application.LocalNavigator
 import com.example.team07application.properties.data.Property
 import com.example.team07application.tenant.data.Tenant
 
 @Composable
 fun PropertyScreen(
-    propertyWithTenantsUtilityBillsAndSuppliers: PropertyWithTenantsUtilityBillsAndSuppliers,
     propertyId: Long,
     propertyViewModel: PropertyViewModel,
     modifier: Modifier = Modifier,
 ) {
     val navigator = LocalNavigator.current
-    var isEditing by remember { mutableStateOf(false) }
+    val isEditing = propertyViewModel.isEditing
+    val editableProperty = propertyViewModel.editableProperty
+    val editableTenants = propertyViewModel.editableTenants
 
     LaunchedEffect(propertyId) {
         propertyViewModel.loadPropertyDetails(propertyId)
@@ -70,57 +62,43 @@ fun PropertyScreen(
                 if (isEditing) Icon(Icons.Default.Cancel, contentDescription = "Cancel")
                 else Icon(Icons.Filled.Edit, contentDescription = "Edit")
             },
-            topButtonAction = { isEditing = !isEditing }
+            topButtonAction = { propertyViewModel.switchEditState() }
         )
     }
 
-    val originalProperty = remember(propertyViewModel.propertyDetails) {
-        propertyViewModel.propertyDetails?.property ?: propertyWithTenantsUtilityBillsAndSuppliers.property
-    }
-    var editableProperty by remember(originalProperty) { mutableStateOf(originalProperty.copy()) }
-
-    val originalTenants = remember(propertyViewModel.propertyDetails) {
-        propertyViewModel.propertyDetails?.tenants
-            ?: propertyWithTenantsUtilityBillsAndSuppliers.tenants
-    }
-
-    val editableTenants = remember(originalTenants) { originalTenants.toMutableStateList() }
-
-
-    Box(modifier = modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(color = MaterialTheme.colorScheme.background)
-        ) {
-            PropertyDetails(
-                property = editableProperty,
-                onPropertyChange = { editableProperty = it },
-                tenantList = editableTenants,
-                isEditing = isEditing
-            )
-        }
-        if (isEditing) {
-            FloatingActionButton(
-                onClick = {
-                    isEditing = false
-                    propertyViewModel.syncProperty(propertyId, editableProperty)
-                    propertyViewModel.syncTenantList(propertyId, editableTenants.toList())
-                },
+    if (editableProperty != null) {
+        Box(modifier = modifier.fillMaxSize()) {
+            Column(
                 modifier = Modifier
-                    .padding(24.dp)
-                    .align(Alignment.BottomEnd),
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
             ) {
-                Icon(Icons.Default.Check, contentDescription = "Save")
+                PropertyDetails(
+                    property = editableProperty,
+                    tenantList = editableTenants,
+                    isEditing = isEditing,
+                    onUpdateProperty = propertyViewModel::updateEditableProperty,
+                    onUpdateTenant = propertyViewModel::updateEditableTenant,
+                    onRemoveTenant = propertyViewModel::removeEditableTenant,
+                    onAddTenant = propertyViewModel::addEditableTenant
+                )
             }
-        }
-    }
-    // Reset editable values on cancel
-    LaunchedEffect(isEditing) {
-        if (!isEditing) {
-            editableProperty = originalProperty.copy()
-            editableTenants.clear()
-            editableTenants.addAll(originalTenants)
+            if (isEditing) {
+                FloatingActionButton(
+                    onClick = {
+                        propertyViewModel.syncAll(
+                            propertyId = propertyId,
+                            newProperty = editableProperty,
+                            newTenantList = editableTenants.toList()
+                        )
+                    },
+                    modifier = Modifier
+                        .padding(24.dp)
+                        .align(Alignment.BottomEnd),
+                ) {
+                    Icon(Icons.Default.Check, contentDescription = "Save")
+                }
+            }
         }
     }
 }
@@ -128,48 +106,65 @@ fun PropertyScreen(
 @Composable
 fun PropertyDetails(
     property: Property,
-    onPropertyChange: (Property) -> Unit,
-    tenantList: SnapshotStateList<Tenant>,
-    isEditing: Boolean
+    tenantList: List<Tenant>,
+    isEditing: Boolean,
+    onUpdateProperty: (Property) -> Unit,
+    onUpdateTenant: (Int, Tenant) -> Unit,
+    onRemoveTenant: (Int) -> Unit,
+    onAddTenant: () -> Unit
 ) {
     Column(
         modifier = Modifier.padding(20.dp)
     ) {
+        PropertyAddress(property, onUpdateProperty, isEditing)
+
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.height(160.dp)
         ) {
-            PropertyAddress(
+            PropertyInfo(
                 property = property,
-                onPropertyChange = onPropertyChange,
+                onUpdateProperty = onUpdateProperty,
                 modifier = Modifier.weight(0.4f),
                 isEditing = isEditing
             )
             PropertyPicture(modifier = Modifier.weight(0.6f))
         }
+
         Spacer(modifier = Modifier.height(20.dp))
 
-        PropertyAccessInstructions(
-            property = property,
-            onPropertyChange = onPropertyChange,
-            isEditing = isEditing
-        )
-        PropertyTenantsList(tenants = tenantList, isEditing = isEditing)
+        PropertyAccessInstructions(property, onUpdateProperty, isEditing)
+        PropertyTenantsList(tenantList, isEditing, onUpdateTenant, onRemoveTenant, onAddTenant)
     }
 }
 
 @Composable
 fun PropertyAddress(
     property: Property,
-    onPropertyChange: (Property) -> Unit,
+    onUpdateProperty: (Property) -> Unit,
+    isEditing: Boolean
+) {
+    if (isEditing) {
+        TextInput(
+            label = "Address",
+            text = property.address,
+            onChange = { onUpdateProperty(property.copy(address = it)) }
+        )
+        Spacer(modifier = Modifier.height(20.dp))
+    }
+}
+
+@Composable
+fun PropertyInfo(
+    property: Property,
+    onUpdateProperty: (Property) -> Unit,
     modifier: Modifier = Modifier,
     isEditing: Boolean
 ) {
     Column(
-        modifier = modifier.fillMaxHeight(),
-        verticalArrangement = Arrangement.SpaceBetween,
+        modifier = modifier.fillMaxHeight()
     ) {
-        PropertyPostcode(property, onPropertyChange, isEditing)
+        PropertyPostcode(property, onUpdateProperty, isEditing)
         Spacer(modifier = Modifier.height(5.dp))
         Button(
             onClick = { /* Handle click */ },
@@ -191,15 +186,14 @@ fun PropertyPicture(modifier: Modifier = Modifier) {
     Image(
         painter = painterResource(id = R.drawable.property_picture_01),
         contentDescription = "Property picture",
-        modifier = modifier
-            .fillMaxSize()
+        modifier = modifier.fillMaxSize()
     )
 }
 
 @Composable
 fun PropertyPostcode(
     property: Property,
-    onPropertyChange: (Property) -> Unit,
+    onUpdateProperty: (Property) -> Unit,
     isEditing: Boolean
 ) {
     Text(text = "Postcode", textDecoration = TextDecoration.Underline)
@@ -207,9 +201,7 @@ fun PropertyPostcode(
         TextInput(
             label = "Postcode",
             text = property.postcode,
-            onChange = { newValue ->
-                onPropertyChange(property.copy(postcode = newValue))
-            }
+            onChange = { onUpdateProperty(property.copy(postcode = it)) }
         )
     } else {
         Text(property.postcode, fontSize = 20.sp, color = MaterialTheme.colorScheme.onBackground)
@@ -219,7 +211,7 @@ fun PropertyPostcode(
 @Composable
 fun PropertyAccessInstructions(
     property: Property,
-    onPropertyChange: (Property) -> Unit,
+    onUpdateProperty: (Property) -> Unit,
     isEditing: Boolean,
 ) {
     val accessInstructions = property.accessInstructions
@@ -230,12 +222,10 @@ fun PropertyAccessInstructions(
                 TextInput(
                     label = "Access Instructions",
                     text = property.accessInstructions,
-                    onChange = { newValue ->
-                        onPropertyChange(property.copy(accessInstructions = newValue))
-                    }
+                    onChange = { onUpdateProperty(property.copy(accessInstructions = it)) }
                 )
                 IconButton(
-                    onClick = { onPropertyChange(property.copy(accessInstructions = "")) }
+                    onClick = { onUpdateProperty(property.copy(accessInstructions = "")) }
                 ) {
                     Icon(Icons.Default.Delete, contentDescription = "Delete Tenant")
                 }
@@ -245,7 +235,7 @@ fun PropertyAccessInstructions(
         }
     } else if (isEditing) {
         Button(
-            onClick = { onPropertyChange(property.copy(accessInstructions = "New instruction")) }
+            onClick = { onUpdateProperty(property.copy(accessInstructions = "New instruction")) }
         ) {
             Text("Add Access Instruction")
         }
@@ -254,8 +244,11 @@ fun PropertyAccessInstructions(
 
 @Composable
 fun PropertyTenantsList(
-    tenants: SnapshotStateList<Tenant>,
+    tenants: List<Tenant>,
     isEditing: Boolean,
+    onUpdateTenant: (Int, Tenant) -> Unit,
+    onRemoveTenant: (Int) -> Unit,
+    onAddTenant: () -> Unit,
     maxItemsCount: Int = 3
 ) {
     if (tenants.isNotEmpty()) {
@@ -266,12 +259,10 @@ fun PropertyTenantsList(
                     TextInput(
                         label = "Tenant ${index + 1}",
                         text = tenant.name,
-                        onChange = { newValue ->
-                            tenants[index] = tenant.copy(name = newValue)
-                        }
+                        onChange = { onUpdateTenant(index, tenant.copy(name = it)) }
                     )
                     IconButton(
-                        onClick = { tenants.removeAt(index) }
+                        onClick = { onRemoveTenant(index) }
                     ) {
                         Icon(Icons.Default.Delete, contentDescription = "Delete Tenant")
                     }
@@ -280,13 +271,11 @@ fun PropertyTenantsList(
                 Text(tenant.name)
             }
         }
-        if (isEditing && tenants.size < maxItemsCount) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Button(onClick = {
-                tenants.add(Tenant(name = "", email = "", phoneNumber = ""))
-            }) {
-                Text("Add Tenant")
-            }
+    }
+    if (isEditing && tenants.size < maxItemsCount) {
+        Spacer(modifier = Modifier.height(8.dp))
+        Button(onClick = onAddTenant) {
+            Text("Add Tenant")
         }
     }
 }
@@ -295,68 +284,8 @@ fun PropertyTenantsList(
 fun TextInput(modifier: Modifier = Modifier, label: String, text: String, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = text,
-        onValueChange = { onChange(it) },
+        onValueChange = onChange,
         label = { Text(label) },
         modifier = modifier
     )
 }
-//
-//@Composable
-//fun EditProperty(
-//    itemType: String,
-//    originalList: SnapshotStateList<Any>,
-//    onItemsChanged: (SnapshotStateList<Any>) -> Unit,
-//    itemAddButton: String,
-//    maxItemsCount: Int = 10
-//) {
-//    val editableList = remember { originalList.map { it }.toMutableStateList() }
-//    LaunchedEffect(editableList.toList()) {
-//        onItemsChanged(editableList)
-//    }
-//    editableList.forEachIndexed { index, item ->
-//        val label = if (editableList.size > 1) "$itemType ${index + 1}" else itemType
-//        Card {
-//            Row {
-//                if (item is Tenant) {
-//                    TextInput(
-//                        label = label,
-//                        text = item.name,
-//                        onChange = { newValue ->
-//                            editableList[index] = item.copy(name = newValue)
-//                        },
-//                        modifier = Modifier.weight(1f)
-//                    )
-//                }
-//
-//                if (item is String) {
-//                    TextInput(
-//                        label = label,
-//                        text = item,
-//                        onChange = { newValue ->
-//                            editableList[index] = newValue
-//                        },
-//                        modifier = Modifier.weight(1f)
-//                    )
-//                }
-//
-//                IconButton(onClick = { editableList.removeAt(index) }) {
-//                    Icon(Icons.Default.Delete, contentDescription = "Delete $label")
-//                }
-//            }
-//        }
-//        Spacer(modifier = Modifier.height(8.dp))
-//    }
-//    if (editableList.size < maxItemsCount) {
-//        Button(onClick = {
-//            editableList.add(
-//                if (itemType == "Tenant") {
-//                    Tenant(name = "", email = "", phoneNumber = "")
-//                }
-//                else
-//                    ""
-//            )
-//        }) {
-//            Text(itemAddButton)
-//        }
-//    }
-//}
