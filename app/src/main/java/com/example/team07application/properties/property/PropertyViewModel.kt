@@ -22,6 +22,8 @@ class PropertyViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var isEditing by mutableStateOf(false)
         private set
+    var deleteWarning by mutableStateOf(false)
+        private set
     var editableProperty by mutableStateOf<Property?>(null)
         private set
     var editableTenants by mutableStateOf<List<Tenant>>(emptyList())
@@ -37,6 +39,10 @@ class PropertyViewModel(app: Application) : AndroidViewModel(app) {
     fun switchEditState() {
         resetEditableState()
         isEditing = !isEditing
+    }
+
+    fun switchDeleteWarningState() {
+        deleteWarning = !deleteWarning
     }
 
     fun updateEditableProperty(temp: Property) {
@@ -103,6 +109,17 @@ class PropertyViewModel(app: Application) : AndroidViewModel(app) {
                 isEditing = false
             } catch (e: Exception) {
                 Log.e("PropertyViewModel", "Edit on property failed", e)
+            }
+        }
+    }
+
+    fun deleteProperty(propertyId: Long) {
+        viewModelScope.launch {
+            try {
+            propertyDao.deleteProperty(propertyId)
+            deleteWarning = false
+            } catch (e: Exception) {
+                Log.e("PropertyViewModel", "Delete property failed", e)
             }
         }
     }

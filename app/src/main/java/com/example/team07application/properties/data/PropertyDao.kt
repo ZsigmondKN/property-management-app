@@ -36,4 +36,7 @@ interface PropertyDao {
 
     @Update
     suspend fun updateProperty(property: Property)
+
+    @Query("DELETE FROM properties WHERE id = :id")
+    suspend fun deleteProperty(id: Long)
 }

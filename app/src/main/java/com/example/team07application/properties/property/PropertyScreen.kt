@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FloatingActionButton
@@ -29,12 +30,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -51,6 +54,7 @@ fun PropertyScreen(
 ) {
     val navigator = LocalNavigator.current
     val isEditing = propertyViewModel.isEditing
+    val deleteWarning = propertyViewModel.deleteWarning
     val editableProperty = propertyViewModel.editableProperty
     val editableTenants = propertyViewModel.editableTenants
 
@@ -61,15 +65,34 @@ fun PropertyScreen(
     // Register top button when this composable composes, and clear on dispose
     LaunchedEffect(isEditing) {
         navigator.updateTopButton(
-            topButtonIcon = {
-                if (isEditing) Icon(Icons.Default.Cancel, contentDescription = "Cancel")
-                else Icon(Icons.Filled.Edit, contentDescription = "Edit")
-            },
-            topButtonAction = { propertyViewModel.switchEditState() }
+            topButtons = {
+                IconButton(
+                    onClick = { propertyViewModel.switchEditState() }
+                ) {
+                    if (isEditing) Icon(Icons.Default.Cancel, contentDescription = "Cancel")
+                    else Icon(Icons.Filled.Edit, contentDescription = "Edit")
+                }
+                IconButton(
+                    onClick = { propertyViewModel.switchDeleteWarningState() }
+                ) {
+                    Icon(Icons.Default.Delete, contentDescription = "Delete Property")
+                }
+            }
         )
     }
 
     if (editableProperty != null) {
+        if (deleteWarning) {
+            PropertyDeleteWarning(
+                property = editableProperty,
+                propertyViewModel = propertyViewModel,
+                onDeleteConfirmed = {
+                    propertyViewModel.deleteProperty(propertyId)
+                    propertyViewModel.switchDeleteWarningState()
+                    navigator.pop()
+                }
+            )
+        }
         Box(modifier = modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
@@ -339,5 +362,37 @@ fun TextInput(modifier: Modifier = Modifier, label: String, text: String, onChan
         onValueChange = onChange,
         label = { Text(label) },
         modifier = modifier
+    )
+}
+
+@Composable
+fun PropertyDeleteWarning(
+    property: Property,
+    propertyViewModel: PropertyViewModel,
+    onDeleteConfirmed: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = { propertyViewModel.switchDeleteWarningState() },
+        title = { Text("Confirm Deletion of Property") },
+        text = {
+            Column {
+                Text("Are you sure about deleting the following property? This action is permanent!")
+                Text("${property.address}, ${property.postcode}.", fontWeight = FontWeight.Bold)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDeleteConfirmed) {
+                Text(
+                    text = "Delete Property",
+                    color = MaterialTheme.colorScheme.error,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { propertyViewModel.switchDeleteWarningState() }) {
+                Text("Cancel")
+            }
+        }
     )
 }

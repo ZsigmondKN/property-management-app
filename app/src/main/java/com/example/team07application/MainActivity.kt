@@ -255,20 +255,29 @@ fun NavigationScaffold() {
                 },
                 // Render an optional icon button provided by the current page
                 actions = {
-                    // Use the current NavEntry's topButtonIcon if present
-                    val topIcon = navigator.current?.topButtonIcon
-                    if (topIcon != null) {
-                        IconButton(onClick = { navigator.clickTopButton() }, colors = IconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            disabledContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(
-                                alpha = 0.3f
-                            ),
-                            disabledContentColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(
-                                alpha = 0.3f
-                            )
-                        )) {
-                            topIcon()
+                    val currentEntry = navigator.current
+
+                    // Check for multiple buttons
+                    if (currentEntry?.topButtons != null) {
+                        currentEntry.topButtons.invoke(this)
+                    } else {
+                        // Use the current NavEntry's topButtonIcon if present
+                        val topIcon = navigator.current?.topButtonIcon
+                        if (topIcon != null) {
+                            IconButton(
+                                onClick = { navigator.clickTopButton() }, colors = IconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    disabledContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(
+                                        alpha = 0.3f
+                                    ),
+                                    disabledContentColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(
+                                        alpha = 0.3f
+                                    )
+                                )
+                            ) {
+                                topIcon()
+                            }
                         }
                     }
                 },
