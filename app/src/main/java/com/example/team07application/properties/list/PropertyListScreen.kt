@@ -121,19 +121,15 @@ fun PropertyListScreen(modifier: Modifier = Modifier) {
                                             val all = AppDatabase.getDatabase(context).propertyDao().getAllProperties()
                                             Log.d(LOG_TAG, "IO coroutine: DB now has ${all.size} properties; last id=${all.lastOrNull()?.id}")
 
-                                            // Post back to the main dispatcher using a fresh Main scope
                                             CoroutineScope(Dispatchers.Main).launch {
                                                 try {
                                                     Log.d(LOG_TAG, "Main coroutine: calling listVm.refreshProperties(...)")
                                                     listVm.refreshProperties(userLatLon)
                                                     Log.d(LOG_TAG, "Main coroutine: refresh requested")
 
-                                                    // IMPORTANT: pop immediately so user returns to list right away.
-                                                    // Show snackbar in a separate coroutine so it cannot block navigation.
                                                     Log.d(LOG_TAG, "Main coroutine: popping navigator now")
                                                     navigator.pop()
 
-                                                    // Show snackbar asynchronously (won't block navigation)
                                                     CoroutineScope(Dispatchers.Main).launch {
                                                         try {
                                                             snackbarHostState.showSnackbar("Property added")
@@ -144,7 +140,6 @@ fun PropertyListScreen(modifier: Modifier = Modifier) {
                                                     }
                                                 } catch (t: Throwable) {
                                                     Log.e(LOG_TAG, "Main coroutine: error during refresh/pop", t)
-                                                    // Try to show error snackbar (best-effort)
                                                     CoroutineScope(Dispatchers.Main).launch {
                                                         snackbarHostState.showSnackbar("Failed to refresh after insert: ${t.message ?: "unknown"}")
                                                     }
@@ -152,7 +147,6 @@ fun PropertyListScreen(modifier: Modifier = Modifier) {
                                             }
                                         } catch (t: Throwable) {
                                             Log.e(LOG_TAG, "IO coroutine: error inserting property", t)
-                                            // Post error snackbar on main thread
                                             CoroutineScope(Dispatchers.Main).launch {
                                                 snackbarHostState.showSnackbar("Failed to add property: ${t.message ?: "unknown"}")
                                             }
@@ -231,7 +225,7 @@ fun PropertiesList(
 
                         // Right content column
                         Column(modifier = Modifier.weight(1f)) {
-                            // Distance (no greyed color)
+                            // Distance
                             Text(
                                 text = distanceTextFor(pwt, userLatLon),
                                 style = MaterialTheme.typography.bodySmall
@@ -249,7 +243,7 @@ fun PropertiesList(
 
                             Spacer(modifier = Modifier.height(6.dp))
 
-                            // Postcode (no greyed color)
+                            // Postcode
                             Text(
                                 text = "Postcode: ${pwt.property.postcode}",
                                 style = MaterialTheme.typography.bodySmall
@@ -276,8 +270,6 @@ fun PropertiesList(
         }
     }
 }
-
-/* -------------------- Add Property Page (no top bar here) -------------------- */
 
 @Composable
 fun AddPropertyPage(
@@ -426,7 +418,6 @@ fun AddPropertyPage(
     }
 }
 
-/* -------------------- Uri image loader (no Coil) -------------------- */
 
 @Composable
 fun UriImage(
