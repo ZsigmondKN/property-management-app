@@ -31,6 +31,22 @@ class IndividualUtilityBillViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun updateTenantPaidStatus(
+        billId: Long,
+        tenantId: Long,
+        isPaid: Boolean
+    ) {
+        viewModelScope.launch {
+            val datePaid = if (isPaid) Instant.now() else null
+            billDao.updateTenantPaidStatus(
+                billId = billId,
+                tenantId = tenantId,
+                isPaid = isPaid,
+                datePaid = datePaid
+            )
+        }
+    }
+
     fun updateSupplier(billId: Long, supplierId: Long) {
         viewModelScope.launch {
             billDao.updateSupplier(billId, supplierId)

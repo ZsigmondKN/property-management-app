@@ -65,6 +65,14 @@ interface UtilityBillDao {
     """)
     suspend fun isBillPaid(id: Long): Boolean
 
+    @Query("""
+        UPDATE tenant_bills
+        SET isPaid = :isPaid,
+            datePaid = :datePaid
+        WHERE billId = :billId AND tenantId = :tenantId
+    """)
+    suspend fun updateTenantPaidStatus(billId: Long, tenantId: Long, isPaid: Boolean, datePaid: Instant?)
+
     @Query("UPDATE utility_bills SET amount = :amount WHERE id = :billId")
     suspend fun updateBillAmount(billId: Long, amount: Double)
 

@@ -28,6 +28,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
@@ -151,6 +154,13 @@ fun IndividualUtilityBillScreen(
                         billId = bill.id,
                         supplierId = selectedSupplierId
                     )
+                },
+                onTenantPaidChange = { tenantId, isPaid ->
+                    viewModel.updateTenantPaidStatus(
+                        billId = bill.id,
+                        tenantId = tenantId,
+                        isPaid = isPaid
+                    )
                 }
             )
         }
@@ -201,8 +211,7 @@ fun UtilityBillInfo(
         }
         // Bill Amount & Supplier
         Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.medium
+            modifier = Modifier.fillMaxWidth()
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth()
@@ -235,7 +244,6 @@ fun UtilityBillInfo(
                 .clickable(enabled = isEditing) {
                     showModal = true
                 },
-            shape = MaterialTheme.shapes.medium
         ) {
             Row(
                 modifier = Modifier
@@ -434,11 +442,11 @@ fun saveImageToInternalStorage(
 @Composable
 fun TenantSlider(
     tenantName: String,
-    billWithTenants: UtilityBillWithTenantsBills,
-    billAmount: Double,
     percentage: Float,
     amountText: String,
+    isPaid: Boolean,
     onAmountChange: (String) -> Unit,
+    onTenantPaidChange: (Boolean) -> Unit,
     onPercentageChange: (Float) -> Unit,
     onAddDueDateClick: () -> Unit,
     onRemove: () -> Unit,
@@ -446,11 +454,15 @@ fun TenantSlider(
     dueDateMillis: Long?,
     modifier: Modifier = Modifier
 ) {
-    val bill = billWithTenants.bill
     val dueDateLabel = dueDateMillis?.let { "Due: ${convertMillisToDate(it)}"} ?: "Add due date"
+    var checked by remember{mutableStateOf(false)}
+
     Card(
         modifier = Modifier
-            .padding(vertical = 8.dp)
+            .padding(vertical = 8.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (checked) MaterialTheme.colorScheme.secondaryContainer else { MaterialTheme.colorScheme.surfaceVariant}
+        )
     ) {
         Column(
             modifier = modifier
@@ -518,19 +530,47 @@ fun TenantSlider(
                 )
             }
 
-            // Tenant bill due date button
-            Text(
-                text = dueDateLabel,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
+            Row(
                 modifier = Modifier
-                    .padding(top = 4.dp)
-                    .let { base ->
-                        if (readOnly) base else base.clickable { onAddDueDateClick() }
-                    },
-
-
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ){
+                // Tenant bill due date button
+                Text(
+                    text = dueDateLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .padding(top = 4.dp)
+                        .let { base ->
+                            if (readOnly) base else base.clickable { onAddDueDateClick() }
+                        },
                 )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.End
+                ){
+                    Text(
+                        "Tenant Paid",
+                        style = MaterialTheme.typography.labelMedium,
+                        color =  MaterialTheme.colorScheme.primary
+                    )
+                    Checkbox(
+                        checked = isPaid,
+                        onCheckedChange = { checked ->
+                            onTenantPaidChange(checked)
+                        },
+                        modifier = Modifier,
+                        enabled = true,
+                        colors = CheckboxDefaults.colors()
+                    )
+                }
+
+            }
         }
     }
 }
@@ -542,6 +582,7 @@ fun TenantSlidersSection(
     propertyTenants: List<Tenant>,
     isEditing: Boolean,
     billAmount: Double,
+    onTenantPaidChange: (tenantId: Long, isPaid: Boolean) -> Unit,
     onSaveClick: (amounts: Map<Long, Double>, dueDatesMillis: Map<Long, Long?>) -> Unit
 ) {
     val bill = billWithTenants.bill
@@ -554,6 +595,14 @@ fun TenantSlidersSection(
         mutableStateOf(
             tenantBills.associate { tb ->
                 tb.tenantId to tb.dueDate?.toEpochMilli()
+            }
+        )
+    }
+
+    var paidStates by remember(billId) {
+        mutableStateOf(
+            tenantBills.associate { tb ->
+                tb.tenantId to tb.isPaid
             }
         )
     }
@@ -672,6 +721,7 @@ fun TenantSlidersSection(
             val tenant = propertyTenants.firstOrNull { it.id == tenantId} ?: return@forEach
             val pct = percentages[tenantId] ?: 0f
             val dueDateForTenant = dueDates[tenantId]
+            val isPaid = paidStates[tenantId] ?: false
 
             val cents = sharesCents[tenantId] ?: 0
             val amountText = String.format("%.2f", cents /100.0)
@@ -680,6 +730,7 @@ fun TenantSlidersSection(
                 tenantName = tenant.name,
                 percentage = pct,
                 amountText = amountText,
+                isPaid = isPaid,
                 onAmountChange = { newText ->
                     if (!readOnly) {
                         val cleaned = newText
@@ -709,13 +760,15 @@ fun TenantSlidersSection(
                         )
                     }
                 },
+                onTenantPaidChange = { checked ->
+                    paidStates = paidStates + (tenantId to checked)
+                    onTenantPaidChange(tenantId, checked)
+                },
                 onAddDueDateClick = {
                     if (!readOnly) {
                         tenantIdForDatePicker = tenantId
                     }
                 },
-                billWithTenants = billWithTenants,
-                billAmount = billAmount,
                 onRemove = {
                     if (!readOnly) {
                         val newIds = selectedTenantId.filterNot { it == tenantId }
