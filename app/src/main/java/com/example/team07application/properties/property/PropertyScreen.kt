@@ -350,20 +350,6 @@ fun PropertyPostcode(
 }
 
 @Composable
-fun PropertyPicture(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier.fillMaxSize()
-    ) {
-        Image(
-            painter = painterResource(id = R.drawable.property_picture_01),
-            contentDescription = "Property picture",
-            modifier = Modifier.fillMaxHeight()
-                .clip(MaterialTheme.shapes.medium)
-        )
-    }
-}
-
-@Composable
 fun EditGeolocation(
     property: Property,
     onUpdateProperty: (Property) -> Unit,
