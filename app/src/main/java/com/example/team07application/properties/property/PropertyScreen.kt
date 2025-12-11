@@ -57,6 +57,9 @@ import com.example.team07application.LocalNavigator
 import com.example.team07application.properties.data.Property
 import com.example.team07application.tenant.data.Tenant
 
+import com.example.team07application.properties.components.SelectImage
+import com.example.team07application.properties.components.UriImage
+
 @Composable
 fun PropertyScreen(
     propertyId: Long,
@@ -188,7 +191,12 @@ fun PropertyDetails(
 
                 )
                 Spacer(modifier = Modifier.width(16.dp))
-                PropertyPicture(modifier = Modifier.weight(0.6f))
+                PropertyPicture(
+                    property = property,
+                    modifier = Modifier.weight(0.6f),
+                    onUpdateProperty = onUpdateProperty,
+                    isEditing = isEditing
+                )
             }
         }
         EditGeolocation(property, onUpdateProperty, isEditing)
@@ -269,6 +277,44 @@ fun openMaps(context: Context, lat: String, lon: String) {
 }
 
 @Composable
+fun PropertyPicture(
+    property: Property,
+    modifier: Modifier = Modifier,
+    onUpdateProperty: (Property) -> Unit,
+    isEditing: Boolean
+) {
+    Box(
+        modifier = modifier.fillMaxSize()
+    ) {
+        val uri = property.imagePath?.let { Uri.parse(it) }
+        if (isEditing) {
+            SelectImage(
+                originalUri = uri,
+                onImageSelected = { newPath ->
+                    onUpdateProperty(property.copy(imagePath = newPath))
+                }
+            )
+        } else {
+            if (uri != null) {
+                UriImage(
+                    uri = uri,
+                    contentDescription = "Property picture",
+                    modifier = Modifier.fillMaxHeight()
+                        .clip(MaterialTheme.shapes.medium)
+                )
+            } else {
+                Image(
+                    painter = painterResource(id = R.drawable.property_picture_placeholder),
+                    contentDescription = "Property picture",
+                    modifier = Modifier.fillMaxHeight()
+                        .clip(MaterialTheme.shapes.medium)
+                )
+            }
+        }
+    }
+}
+
+@Composable
 fun NoMapDataAlert(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -300,20 +346,6 @@ fun PropertyPostcode(
         )
     } else {
         Text(property.postcode, fontSize = 20.sp)
-    }
-}
-
-@Composable
-fun PropertyPicture(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier.fillMaxSize()
-    ) {
-        Image(
-            painter = painterResource(id = R.drawable.property_picture_01),
-            contentDescription = "Property picture",
-            modifier = Modifier.fillMaxHeight()
-                .clip(MaterialTheme.shapes.medium)
-        )
     }
 }
 
