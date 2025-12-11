@@ -35,6 +35,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import com.example.team07application.utils.SendEmail
 import kotlinx.coroutines.coroutineScope
@@ -85,17 +88,36 @@ fun TenantCard(twb: TenantWithTenantBills, tenantsViewModel: TenantViewModel, co
         val calculations = remember(twb) {
             val today = java.time.LocalDate.now()
             val zoneId = ZoneId.systemDefault()
-            val overdueCalc = twb.tenantBills.count{
+            val overdueBills = twb.tenantBills.filter{
                 !it.isPaid && it.dueDate != null &&
                         it.dueDate.atZone(zoneId).toLocalDate().isBefore(today)
             }
+            val overdueCalc = overdueBills.count()
+
             val upcomingCalc = twb.tenantBills.count{
                 !it.isPaid && it.dueDate != null &&
                         it.dueDate.atZone(zoneId).toLocalDate().isAfter(today)
             }
 
             Pair(overdueCalc, upcomingCalc)
+
         }
+        val today = java.time.LocalDate.now()
+        val zoneId = ZoneId.systemDefault()
+        LaunchedEffect(twb.tenant.id) {
+            val overdueBills = twb.tenantBills.filter {
+                !it.isPaid && it.dueDate != null &&
+                        it.dueDate.atZone(zoneId).toLocalDate().isBefore(today)
+            }
+            val upcomingBills = twb.tenantBills.filter{
+                !it.isPaid && it.dueDate != null &&
+                        it.dueDate.atZone(zoneId).toLocalDate().isAfter(today)
+            }
+            tenantsViewModel.loadUtilityType(overdueBills, twb.tenant.id, "Overdue")
+            tenantsViewModel.loadUtilityType(upcomingBills, twb.tenant.id, "Upcoming")
+        }
+
+
 
         Card(
             colors = CardDefaults.cardColors(
@@ -164,21 +186,18 @@ fun TenantCard(twb: TenantWithTenantBills, tenantsViewModel: TenantViewModel, co
                                         style = MaterialTheme.typography.bodyMedium
                                     )
                                 }
+                                address = loadInAddress(tenantsViewModel, twb)
                                 if (calculations.second > 0) {
-                                    tenantsViewModel.tenantWithProperty.value.forEach { (id, propertyAddress) ->
-                                        if (twb.tenant.id == id) {
-                                            address = propertyAddress
-                                        }
-                                    }
                                     Button(
                                         onClick = {
-                                            makeUtilityTypeList(twb, tenantsViewModel)
                                             SendEmail(
                                                 "Bill Reminder",
                                                 context,
                                                 twb,
                                                 calculations.second,
-                                                address
+                                                address,
+                                                loadInUtilityTypes(tenantsViewModel, twb,
+                                                    "Upcoming")
                                             )
 
                                         },
@@ -198,6 +217,7 @@ fun TenantCard(twb: TenantWithTenantBills, tenantsViewModel: TenantViewModel, co
                                         Text("Send Upcoming Bills Reminder")
                                     }
                                 }
+                                }
                             }
                             Row(
                                 modifier = Modifier.padding(0.dp),
@@ -215,12 +235,13 @@ fun TenantCard(twb: TenantWithTenantBills, tenantsViewModel: TenantViewModel, co
                                         style = MaterialTheme.typography.bodyMedium
                                     )
                                 }
+                                address = loadInAddress(tenantsViewModel, twb)
                                 if (calculations.first > 0){
                                     Button(
                                         onClick = {
-                                            makeUtilityTypeList(twb, tenantsViewModel)
                                             SendEmail("Bill Overdue", context, twb,
-                                                calculations.first, null)
+                                                calculations.first, address,
+                                                loadInUtilityTypes(tenantsViewModel, twb, "Overdue"))
                                                   },
                                         modifier = Modifier.fillMaxSize(),
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp))
@@ -252,12 +273,30 @@ fun TenantCard(twb: TenantWithTenantBills, tenantsViewModel: TenantViewModel, co
         }
         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
     }
-}
 
 
-   fun makeUtilityTypeList(twb: TenantWithTenantBills, tenantsViewModel: TenantViewModel){
-    twb.tenantBills.forEach { bill->
-        tenantsViewModel.loadUtilityType(bill.billId)
+fun loadInAddress(tenantsViewModel: TenantViewModel, twb: TenantWithTenantBills): String?{
+    tenantsViewModel.tenantWithProperty.value.forEach { (id ,propertyAddress) ->
+        if(twb.tenant.id == id)
+            return propertyAddress
     }
+    return "Address not found"
 }
+
+fun loadInUtilityTypes(tenantsViewModel: TenantViewModel, twb: TenantWithTenantBills, billType: String): List<String?>{
+    if(billType == "Overdue") {
+        tenantsViewModel.tenantWithOverdueBills.value.forEach { (id, utilityTypes) ->
+            if (twb.tenant.id == id)
+                return utilityTypes
+        }
+    }
+    else
+        tenantsViewModel.tenantWithUpcomingBills.value.forEach { (id, utilityTypes) ->
+            if (twb.tenant.id == id)
+                return utilityTypes
+        }
+    return emptyList()
+}
+
+
 

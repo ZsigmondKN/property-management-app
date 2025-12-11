@@ -30,31 +30,47 @@ fun CalculateDays(date: Instant?): Long {
     return days
 }
 fun SendEmail(text: String, context: Context, twb: TenantWithTenantBills,
-              billCount: Int, address: String?){
+              billCount: Int, address: String?, utilityType: List<String?>){
     var content = ""
+    var subject = "$address: "
     var count = 0
+    val today = java.time.LocalDate.now()
+    val zoneId = ZoneId.systemDefault()
     if(text == "Bill Reminder") {
+        val upcomingBills = twb.tenantBills.filter{
+            !it.isPaid && it.dueDate != null &&
+                    it.dueDate.atZone(zoneId).toLocalDate().isAfter(today)
+        }
         content = "You have $billCount upcoming unpaid bill(s)\n\n"
-        twb.tenantBills.forEach { bill ->
-            content += "$count: The Due date is ${DateFormat(bill.dueDate)} \n" +
+        upcomingBills.forEach { bill ->
+            content += "[${utilityType[count]}]: The Due date is ${DateFormat(bill.dueDate)} \n" +
                     "Amount owed: £${bill.amount}\n\n"
+            subject += "[${utilityType[count]}] "
             count++
         }
     }
     else if(text == "Bill Overdue") {
+        val overdueBills = twb.tenantBills.filter {
+            !it.isPaid && it.dueDate != null &&
+                    it.dueDate.atZone(zoneId).toLocalDate().isBefore(today)
+        }
         content = "You have $billCount bill(s) in arrears, please pay ASAP!\n\n"
-        twb.tenantBills.forEach { bill ->
+        overdueBills.forEach { bill ->
             val days = CalculateDays(bill.dueDate)
-            content += "$count: The Bill is $days days late\n Amount owed: £${bill.amount}\n\n"
+            content += "[${utilityType[count]}]: The Bill is $days days late\n Amount owed: £${bill.amount}\n\n"
+            subject += "[${utilityType[count]}] "
             count++
 
         }
     }
 
+    content += "\n\n Bank details\n Name: Jackson Daniel \n Sort code: 00-00-00\n Account Number: 00000000\n\n" +
+               "Contact me at: landlord124@gmail.com"
+
     val intent = Intent(Intent.ACTION_SENDTO).apply{
         data = Uri.parse("mailto:")
         putExtra(Intent.EXTRA_EMAIL, arrayOf(twb.tenant.email))
-        putExtra(Intent.EXTRA_SUBJECT, address)
+        putExtra(Intent.EXTRA_SUBJECT, subject)
         putExtra(Intent.EXTRA_TEXT, content)
     }
     context.startActivity(intent)

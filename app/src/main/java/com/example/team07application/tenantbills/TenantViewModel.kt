@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.team07application.AppDatabase
 import com.example.team07application.relational.bill.TenantWithTenantBills
+import com.example.team07application.tenantbills.data.TenantBill
 import com.example.team07application.utilitybills.data.UtilityBill
 import com.mapbox.maps.extension.style.expressions.dsl.generated.id
 import kotlinx.coroutines.flow.Flow
@@ -20,7 +21,8 @@ class TenantViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var tenantWithProperty = mutableStateOf<Map<Long, String?>>(emptyMap())
         private set
-    var utilityType = mutableStateOf<List<String?>>(emptyList())
+    var tenantWithOverdueBills = mutableStateOf<Map<Long, List<String?>>>(emptyMap())
+    var tenantWithUpcomingBills = mutableStateOf<Map<Long, List<String?>>>(emptyMap())
 
 
     init {
@@ -41,13 +43,20 @@ class TenantViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-     fun loadUtilityType(billId: Long) {
+     fun loadUtilityType(tenantBills: List<TenantBill>, tenantId: Long, billType: String) {
+         val types = mutableListOf<String?>()
         viewModelScope.launch {
-            tenantDao.getUtilityTypeFromBillId(billId).collect { type ->
-                utilityType.value += type
+            tenantBills.forEach { bill ->
+                val type = tenantDao.getUtilityTypeFromBillId(bill.billId)
+                types.add(type)
             }
+            if(billType == "Overdue")
+                tenantWithOverdueBills.value += (tenantId to types)
+            else
+                tenantWithUpcomingBills.value += (tenantId to types)
+
         }
-    }
+     }
 
     fun getProperty(billId: Long, tenantId: Long){
         viewModelScope.launch{

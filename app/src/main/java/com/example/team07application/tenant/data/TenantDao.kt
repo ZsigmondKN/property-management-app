@@ -30,7 +30,7 @@ interface TenantDao {
         WHERE utility_bills.id = :id
         LIMIT 1
         """)
-    fun getUtilityTypeFromBillId(id: Long): Flow<String>
+    suspend fun getUtilityTypeFromBillId(id: Long): String?
 
     @Query("""SELECT properties.address 
         FROM utility_bills 
