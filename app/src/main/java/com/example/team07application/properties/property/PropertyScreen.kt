@@ -1,7 +1,7 @@
 package com.example.team07application.properties.property
 
-import android.content.Intent
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -15,31 +15,40 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -49,11 +58,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-import com.example.team07application.R
 import com.example.team07application.LocalNavigator
+import com.example.team07application.R
 import com.example.team07application.properties.data.Property
 import com.example.team07application.tenant.data.Tenant
 
@@ -69,6 +78,7 @@ fun PropertyScreen(
     val noMapAlert = propertyViewModel.noMapAlert
     val editableProperty = propertyViewModel.editableProperty
     val editableTenants = propertyViewModel.editableTenants
+    val tenantsMarkedForDeletion = remember { mutableStateListOf<Long>() }
 
     LaunchedEffect(propertyId) {
         propertyViewModel.loadPropertyDetails(propertyId)
@@ -76,6 +86,9 @@ fun PropertyScreen(
 
     // Register top button when this composable composes, and clear on dispose
     LaunchedEffect(isEditing) {
+        if (!isEditing) {
+            tenantsMarkedForDeletion.clear()
+        }
         navigator.updateTopButton(
             topButtons = {
                 IconButton(
@@ -123,17 +136,25 @@ fun PropertyScreen(
                     isEditing = isEditing,
                     onUpdateProperty = propertyViewModel::updateEditableProperty,
                     onUpdateTenant = propertyViewModel::updateEditableTenant,
-                    onRemoveTenant = propertyViewModel::removeEditableTenant,
                     onAddTenant = propertyViewModel::addEditableTenant,
+                    onToggleTenantDeletion = { tenantId ->
+                        if (tenantsMarkedForDeletion.contains(tenantId)) {
+                            tenantsMarkedForDeletion.remove(tenantId)
+                        } else {
+                            tenantsMarkedForDeletion.add(tenantId)
+                        }
+                    },
+                    tenantsMarkedForDeletion = tenantsMarkedForDeletion
                 )
             }
             if (isEditing) {
                 FloatingActionButton(
                     onClick = {
+                        val finalList = editableTenants.filter { !tenantsMarkedForDeletion.contains(it.id) }
                         propertyViewModel.syncAll(
                             propertyId = propertyId,
                             newProperty = editableProperty,
-                            newTenantList = editableTenants.toList()
+                            newTenantList = finalList
                         )
                     },
                     modifier = Modifier
@@ -155,8 +176,9 @@ fun PropertyDetails(
     isEditing: Boolean,
     onUpdateProperty: (Property) -> Unit,
     onUpdateTenant: (Int, Tenant) -> Unit,
-    onRemoveTenant: (Int) -> Unit,
-    onAddTenant: () -> Unit
+    onAddTenant: () -> Pair<Int, Tenant>,
+    onToggleTenantDeletion: (Long) -> Unit,
+    tenantsMarkedForDeletion: List<Long>
 ) {
     Column(
         modifier = Modifier.padding(24.dp),
@@ -194,7 +216,14 @@ fun PropertyDetails(
         EditGeolocation(property, onUpdateProperty, isEditing)
 
         PropertyAccessInstructions(property, onUpdateProperty, isEditing)
-        PropertyTenantsList(tenantList, isEditing, onUpdateTenant, onRemoveTenant, onAddTenant)
+        PropertyTenantsList(
+            tenantList,
+            isEditing,
+            onUpdateTenant,
+            onAddTenant,
+            onToggleTenantDeletion,
+            tenantsMarkedForDeletion
+        )
     }
 }
 
@@ -275,8 +304,8 @@ fun NoMapDataAlert(onDismiss: () -> Unit) {
         title = { Text("Location Unavailable") },
         text = {
             Text("Unable to show directions to property as the property does not have its geolocation data set.")
-            Text( "You can add geolocation data while editing.")
-               },
+            Text("You can add geolocation data while editing.")
+        },
         confirmButton = {
             TextButton(onClick = onDismiss) {
                 Text("OK")
@@ -311,7 +340,8 @@ fun PropertyPicture(modifier: Modifier = Modifier) {
         Image(
             painter = painterResource(id = R.drawable.property_picture_01),
             contentDescription = "Property picture",
-            modifier = Modifier.fillMaxHeight()
+            modifier = Modifier
+                .fillMaxHeight()
                 .clip(MaterialTheme.shapes.medium)
         )
     }
@@ -364,86 +394,172 @@ fun PropertyAccessInstructions(
 ) {
     val accessInstructions = property.accessInstructions
     if (accessInstructions.isNullOrBlank() && !isEditing) return
-        Card {
-            Column(Modifier.padding(16.dp).fillMaxWidth()) {
-                Title("Property Access Instructions")
-                if (!accessInstructions.isNullOrBlank()) {
-                    if (isEditing) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            IconButton(
-                                onClick = { onUpdateProperty(property.copy(accessInstructions = "")) }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Clear,
-                                    contentDescription = "Remove Access Instructions",
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
-                            TextInput(
-                                label = "Access Instructions",
-                                text = property.accessInstructions,
-                                onChange = { onUpdateProperty(property.copy(accessInstructions = it)) }
-                            )
-                        }
-                    } else {
-                        Text(property.accessInstructions)
-                    }
-                }
-
-                if (accessInstructions.isNullOrBlank() && isEditing) {
-                    Button(
-                        onClick = { onUpdateProperty(property.copy(accessInstructions = "New instruction")) }
-                    ) {
-                        Text("Add Access Instruction")
-                    }
-                }
-            }
-        }
-}
-
-@Composable
-fun PropertyTenantsList(
-    tenants: List<Tenant>,
-    isEditing: Boolean,
-    onUpdateTenant: (Int, Tenant) -> Unit,
-    onRemoveTenant: (Int) -> Unit,
-    onAddTenant: () -> Unit,
-    maxItemsCount: Int = 3
-) {
-    if (tenants.isEmpty() && !isEditing) return
-
     Card {
         Column(Modifier.padding(16.dp).fillMaxWidth()) {
-            Title("Tenants")
-            tenants.forEachIndexed { index, tenant ->
+            Title("Property Access Instructions")
+            if (!accessInstructions.isNullOrBlank()) {
                 if (isEditing) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(
-                            onClick = { onRemoveTenant(index) }
+                            onClick = { onUpdateProperty(property.copy(accessInstructions = "")) }
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Clear,
-                                contentDescription = "Remove Tenant",
+                                contentDescription = "Remove Access Instructions",
                                 modifier = Modifier.size(24.dp)
                             )
                         }
                         TextInput(
-                            label = "Tenant ${index + 1}",
-                            text = tenant.name,
-                            onChange = { onUpdateTenant(index, tenant.copy(name = it)) }
+                            label = "Access Instructions",
+                            text = property.accessInstructions,
+                            onChange = { onUpdateProperty(property.copy(accessInstructions = it)) }
                         )
                     }
                 } else {
-                    Text(tenant.name)
+                    Text(property.accessInstructions)
+                }
+            }
+
+            if (accessInstructions.isNullOrBlank() && isEditing) {
+                Button(
+                    onClick = { onUpdateProperty(property.copy(accessInstructions = "New instruction")) }
+                ) {
+                    Text("Add Access Instruction")
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
+@Composable
+fun PropertyTenantsList(
+    tenants: List<Tenant>,
+    isEditing: Boolean,
+    onUpdateTenant: (Int, Tenant) -> Unit,
+    onAddTenant: () -> Pair<Int, Tenant>,
+    onToggleTenantDeletion: (Long) -> Unit,
+    tenantsMarkedForDeletion: List<Long>,
+    maxItemsCount: Int = 3
+) {
+    if (tenants.isEmpty() && !isEditing) return
+
+    var tenantToEditInSheet by remember { mutableStateOf<Pair<Int, Tenant>?>(null) }
+
+    if (tenantToEditInSheet != null) {
+        val (index, tenant) = tenantToEditInSheet!!
+
+        // set up a 'focus requester' so that when we add a new tenant
+        // we can make the name field automatically highlighted
+        val nameFocusRequester = remember { FocusRequester() }
+        val keyboardController = LocalSoftwareKeyboardController.current
+
+        LaunchedEffect(tenantToEditInSheet) {
+            nameFocusRequester.requestFocus()
+            keyboardController?.show()
+        }
+
+        ModalBottomSheet(onDismissRequest = { tenantToEditInSheet = null }) {
+            Column(
+                modifier = Modifier
+                    .padding(16.dp)
+                    .navigationBarsPadding()
+            ) {
+                Title("Edit Tenant Details")
+                Spacer(modifier = Modifier.height(16.dp))
+                TextInput(
+                    modifier = Modifier.fillMaxWidth().focusRequester(nameFocusRequester),
+                    label = "Name",
+                    text = tenant.name,
+                    onChange = {
+                        val updatedTenant = tenant.copy(name = it)
+                        onUpdateTenant(index, updatedTenant)
+                        tenantToEditInSheet = index to updatedTenant
+                    }
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                TextInput(
+                    modifier = Modifier.fillMaxWidth(),
+                    label = "Email",
+                    text = tenant.email ?: "",
+                    onChange = {
+                        val updatedTenant = tenant.copy(email = it.ifBlank { null })
+                        onUpdateTenant(index, updatedTenant)
+                        tenantToEditInSheet = index to updatedTenant
+                    }
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                TextInput(
+                    modifier = Modifier.fillMaxWidth(),
+                    label = "Phone Number",
+                    text = tenant.phoneNumber ?: "",
+                    onChange = {
+                        val updatedTenant = tenant.copy(phoneNumber = it.ifBlank { null })
+                        onUpdateTenant(index, updatedTenant)
+                        tenantToEditInSheet = index to updatedTenant
+                    }
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(
+                    onClick = { tenantToEditInSheet = null },
+                    modifier = Modifier.align(Alignment.End)
+                ) {
+                    Text("Done")
+                }
+            }
+        }
+    }
+
+    Card {
+        Column(Modifier.padding(16.dp).fillMaxWidth()) {
+            Title("Tenants")
+            tenants.forEachIndexed { index, tenant ->
+                val isMarkedForDeletion = tenantsMarkedForDeletion.contains(tenant.id)
+
+                if (isEditing) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+
+                        Text(
+                            text = (tenant.name.ifBlank { "New Tenant" }),
+                            style = MaterialTheme.typography.bodyLarge,
+                            textDecoration = if (isMarkedForDeletion) TextDecoration.LineThrough else null,
+                            color = if (isMarkedForDeletion) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f) else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 16.dp)
+                        )
+                        IconButton(
+                            onClick = { tenantToEditInSheet = index to tenant },
+                            enabled = !isMarkedForDeletion
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Edit,
+                                contentDescription = "Edit Tenant Details"
+                            )
+                        }
+                        IconButton(onClick = { onToggleTenantDeletion(tenant.id) }) {
+                            Icon(
+                                imageVector = if (isMarkedForDeletion) Icons.AutoMirrored.Filled.Undo else Icons.Default.Clear,
+                                contentDescription = if (isMarkedForDeletion) "Restore Tenant" else "Remove Tenant"
+                            )
+                        }
+                    }
+                } else {
+                    if (!isMarkedForDeletion) {
+                        Text(tenant.name)
+                    }
                 }
             }
             if (isEditing && tenants.size < maxItemsCount) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Button(onClick = onAddTenant) {
+                Button(onClick = {
+                    val new = onAddTenant()
+                    tenantToEditInSheet = new
+                }) {
                     Text("Add Tenant")
                 }
             }

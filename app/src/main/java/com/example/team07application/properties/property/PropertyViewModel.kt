@@ -67,10 +67,15 @@ class PropertyViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun addEditableTenant() {
+    // Return the index and the Tenant that was added
+    // so the UI can immediately open the edit drawer
+    fun addEditableTenant(): Pair<Int, Tenant> {
+        val newTenant = Tenant(name = "", email = "", phoneNumber = "")
         editableTenants = editableTenants.toMutableList().apply {
-            add(Tenant(name = "", email = "", phoneNumber = ""))
+            add(newTenant)
         }
+        val index = (editableTenants.size - 1)
+        return index to editableTenants[index]
     }
 
     suspend fun loadPropertyDetails(propertyId: Long) {
