@@ -1,5 +1,7 @@
 package com.example.team07application.properties.property
 
+import android.content.Intent
+import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -37,9 +39,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -62,6 +69,7 @@ fun PropertyScreen(
     val navigator = LocalNavigator.current
     val isEditing = propertyViewModel.isEditing
     val deleteWarning = propertyViewModel.deleteWarning
+    val noMapAlert = propertyViewModel.noMapAlert
     val editableProperty = propertyViewModel.editableProperty
     val editableTenants = propertyViewModel.editableTenants
 
@@ -100,6 +108,11 @@ fun PropertyScreen(
                 }
             )
         }
+        if (noMapAlert) {
+            NoMapDataAlert(
+                onDismiss = { propertyViewModel.switchShowNoMapAlert() }
+            )
+        }
         Box(modifier = modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
@@ -108,12 +121,13 @@ fun PropertyScreen(
             ) {
                 PropertyDetails(
                     property = editableProperty,
+                    propertyViewModel = propertyViewModel,
                     tenantList = editableTenants,
                     isEditing = isEditing,
                     onUpdateProperty = propertyViewModel::updateEditableProperty,
                     onUpdateTenant = propertyViewModel::updateEditableTenant,
                     onRemoveTenant = propertyViewModel::removeEditableTenant,
-                    onAddTenant = propertyViewModel::addEditableTenant
+                    onAddTenant = propertyViewModel::addEditableTenant,
                 )
             }
             if (isEditing) {
@@ -139,6 +153,7 @@ fun PropertyScreen(
 @Composable
 fun PropertyDetails(
     property: Property,
+    propertyViewModel: PropertyViewModel,
     tenantList: List<Tenant>,
     isEditing: Boolean,
     onUpdateProperty: (Property) -> Unit,
@@ -171,7 +186,9 @@ fun PropertyDetails(
                     property = property,
                     onUpdateProperty = onUpdateProperty,
                     modifier = Modifier.weight(0.4f),
-                    isEditing = isEditing
+                    isEditing = isEditing,
+                    propertyViewModel = propertyViewModel
+
                 )
                 Spacer(modifier = Modifier.width(16.dp))
                 PropertyPicture(
@@ -182,6 +199,7 @@ fun PropertyDetails(
                 )
             }
         }
+        EditGeolocation(property, onUpdateProperty, isEditing)
 
         PropertyAccessInstructions(property, onUpdateProperty, isEditing)
         PropertyTenantsList(tenantList, isEditing, onUpdateTenant, onRemoveTenant, onAddTenant)
@@ -204,9 +222,11 @@ fun PropertyAddress(
 fun PropertyInfo(
     property: Property,
     onUpdateProperty: (Property) -> Unit,
+    propertyViewModel: PropertyViewModel,
     modifier: Modifier = Modifier,
     isEditing: Boolean
 ) {
+    val context = LocalContext.current
     Column(
         modifier = modifier.fillMaxHeight(),
         verticalArrangement = Arrangement.SpaceBetween,
@@ -214,9 +234,27 @@ fun PropertyInfo(
         Column {
             PropertyPostcode(property, onUpdateProperty, isEditing)
         }
+        DirectionsButton(property, context, propertyViewModel, isEditing)
+    }
+}
+
+@Composable
+fun DirectionsButton(
+    property: Property,
+    context: Context,
+    propertyViewModel: PropertyViewModel,
+    isEditing: Boolean
+) {
+    if (!isEditing) {
         Button(
             modifier = Modifier.fillMaxWidth(),
-            onClick = { /* Handle click */ },
+            onClick = {
+                if (property.longitude != null && property.latitude != null) {
+                    openMaps(context, property.latitude.toString(), property.longitude.toString())
+                } else {
+                    propertyViewModel.switchShowNoMapAlert()
+                }
+            },
             contentPadding = PaddingValues(horizontal = 16.dp),
             content = {
                 Icon(
@@ -229,6 +267,13 @@ fun PropertyInfo(
             }
         )
     }
+}
+
+fun openMaps(context: Context, lat: String, lon: String) {
+    val uri = Uri.parse("geo:$lat,$lon?q=$lat,$lon(Property)")
+    val intent = Intent(Intent.ACTION_VIEW, uri)
+    intent.setPackage("com.google.android.apps.maps")
+    context.startActivity(intent)
 }
 
 @Composable
@@ -270,6 +315,23 @@ fun PropertyPicture(
 }
 
 @Composable
+fun NoMapDataAlert(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Location Unavailable") },
+        text = {
+            Text("Unable to show directions to property as the property does not have its geolocation data set.")
+            Text( "You can add geolocation data while editing.")
+               },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("OK")
+            }
+        }
+    )
+}
+
+@Composable
 fun PropertyPostcode(
     property: Property,
     onUpdateProperty: (Property) -> Unit,
@@ -288,6 +350,59 @@ fun PropertyPostcode(
 }
 
 @Composable
+fun PropertyPicture(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.fillMaxSize()
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.property_picture_01),
+            contentDescription = "Property picture",
+            modifier = Modifier.fillMaxHeight()
+                .clip(MaterialTheme.shapes.medium)
+        )
+    }
+}
+
+@Composable
+fun EditGeolocation(
+    property: Property,
+    onUpdateProperty: (Property) -> Unit,
+    isEditing: Boolean
+) {
+    if (isEditing) {
+        var latText by remember { mutableStateOf(property.latitude?.toString() ?: "") }
+        var lonText by remember { mutableStateOf(property.longitude?.toString() ?: "") }
+
+        Card {
+            Column(Modifier.padding(16.dp).fillMaxWidth()) {
+                TextInput(
+                    label = "Property Latitude",
+                    text = latText,
+                    onChange = {
+                        latText = it
+                        val value = it.toDoubleOrNull()
+                        if (value != null) {
+                            onUpdateProperty(property.copy(latitude = value))
+                        }
+                    }
+                )
+                TextInput(
+                    label = "Property Longitude",
+                    text = lonText,
+                    onChange = {
+                        lonText = it
+                        val value = it.toDoubleOrNull()
+                        if (value != null) {
+                            onUpdateProperty(property.copy(longitude = value))
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
 fun PropertyAccessInstructions(
     property: Property,
     onUpdateProperty: (Property) -> Unit,
@@ -295,7 +410,6 @@ fun PropertyAccessInstructions(
 ) {
     val accessInstructions = property.accessInstructions
     if (accessInstructions.isNullOrBlank() && !isEditing) return
-
         Card {
             Column(Modifier.padding(16.dp).fillMaxWidth()) {
                 Title("Property Access Instructions")
@@ -333,7 +447,6 @@ fun PropertyAccessInstructions(
                 }
             }
         }
-
 }
 
 @Composable

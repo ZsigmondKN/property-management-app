@@ -22,6 +22,8 @@ class PropertyViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var isEditing by mutableStateOf(false)
         private set
+    var noMapAlert by mutableStateOf(false)
+        private set
     var deleteWarning by mutableStateOf(false)
         private set
     var editableProperty by mutableStateOf<Property?>(null)
@@ -39,6 +41,10 @@ class PropertyViewModel(app: Application) : AndroidViewModel(app) {
     fun switchEditState() {
         resetEditableState()
         isEditing = !isEditing
+    }
+
+    fun switchShowNoMapAlert() {
+        noMapAlert = !noMapAlert
     }
 
     fun switchDeleteWarningState() {
