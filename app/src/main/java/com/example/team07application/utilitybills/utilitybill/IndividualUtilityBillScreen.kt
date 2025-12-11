@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
@@ -36,7 +37,9 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -78,6 +81,7 @@ fun IndividualUtilityBillScreen(
     viewModel: IndividualUtilityBillViewModel = viewModel()
 ) {
     var isEditing by remember { mutableStateOf(false) }
+    val navigator = LocalNavigator.current
     val bill = billWithTenants.bill
     val propertyId = billWithTenants.bill.propertyId
 
@@ -95,76 +99,108 @@ fun IndividualUtilityBillScreen(
     var selectedSupplierId by remember(bill.id) {
         mutableLongStateOf(bill.utilitySupplierId)
     }
+
+    var latestAmounts by remember(bill.id) {
+        mutableStateOf<Map<Long, Double>>(emptyMap())
+    }
+    var latestDueDates by remember(bill.id){
+        mutableStateOf<Map<Long, Long?>>(emptyMap())
+    }
     LaunchedEffect(propertyId) {
         viewModel.loadTenantsForProperty(propertyId)
     }
-    val propertyTenants = viewModel.propertyTenants
-    val propertySuppliers = viewModel.propertySuppliers
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(innerPadding),
-        verticalArrangement = Arrangement.Top
-    ) {
-        item {
-            UtilityBillInfo(
-                billWithTenants,
-                isEditing = isEditing,
-                remindMeMillis = remindMeMillis,
-                imagePath = imagePath,
-                amountText = amountText,
-                suppliers = propertySuppliers,
-                selectedSupplierId = selectedSupplierId,
-                onEditToggle = { isEditing = !isEditing},
-                onAmountChange = {amountText = it},
-                onSupplierChange = { selectedSupplierId = it},
-                onReminderDateChanged = { millis -> remindMeMillis = millis },
-                onImagePathChanged = { path -> imagePath = path }
-            )
-        }
-        item {
-            TenantSlidersSection(
-                billWithTenants,
-                propertyTenants = propertyTenants,
-                isEditing = isEditing,
-                billAmount = currentBillAmount,
-                onSaveClick = { amountsPerTenant, dueDatesMillis ->
-                    viewModel.saveTenantAmounts(
-                        billId = billWithTenants.bill.id,
-                        amounts = amountsPerTenant,
-                        dueDatesMillis = dueDatesMillis
-                    )
-
-                    viewModel.updateRemindMeDate(
-                        billId = bill.id,
-                        millis = remindMeMillis
-                    )
-
-                    viewModel.updateImageAttachment(
-                        billId = bill.id,
-                        imagePath = imagePath
-                    )
-
-                    viewModel.updateBillAmount(
-                        billId = bill.id,
-                        amount = currentBillAmount
-                    )
-
-                    viewModel.updateSupplier(
-                        billId = bill.id,
-                        supplierId = selectedSupplierId
-                    )
-                },
-                onTenantPaidChange = { tenantId, isPaid ->
-                    viewModel.updateTenantPaidStatus(
-                        billId = bill.id,
-                        tenantId = tenantId,
-                        isPaid = isPaid
+    LaunchedEffect(isEditing) {
+        navigator.updateTopButton(
+            topButtons = {
+                IconButton(
+                    onClick = {
+                        if (isEditing) {
+                            amountText = bill.amount.toString()
+                            remindMeMillis = bill.remindMeDate?.toEpochMilli()
+                            imagePath = bill.imageAttachmentPath
+                            selectedSupplierId = bill.utilitySupplierId
+                        }
+                        isEditing = !isEditing
+                    }
+                ) {
+                    Icon(
+                        imageVector = if (isEditing) Icons.Default.Cancel else Icons.Default.Edit,
+                        contentDescription = if (isEditing) "Cancel" else "Edit"
                     )
                 }
-            )
-        }
+            }
+        )
     }
+    val propertyTenants = viewModel.propertyTenants
+    val propertySuppliers = viewModel.propertySuppliers
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(innerPadding)
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize(),
+            verticalArrangement = Arrangement.Top
+        ) {
+            item {
+                UtilityBillInfo(
+                    billWithTenants,
+                    isEditing = isEditing,
+                    remindMeMillis = remindMeMillis,
+                    imagePath = imagePath,
+                    amountText = amountText,
+                    suppliers = propertySuppliers,
+                    selectedSupplierId = selectedSupplierId,
+                    onAmountChange = {amountText = it},
+                    onSupplierChange = { selectedSupplierId = it},
+                    onReminderDateChanged = { millis -> remindMeMillis = millis },
+                    onImagePathChanged = { path -> imagePath = path }
+                )
+            }
+            item {
+                TenantSlidersSection(
+                    billWithTenants,
+                    propertyTenants = propertyTenants,
+                    isEditing = isEditing,
+                    billAmount = currentBillAmount,
+                    onSharesChanged = {amounts, dueDates ->
+                        latestAmounts = amounts
+                        latestDueDates = dueDates
+                    },
+                    onTenantPaidChange = { tenantId, isPaid ->
+                        viewModel.updateTenantPaidStatus(
+                            billId = bill.id,
+                            tenantId = tenantId,
+                            isPaid = isPaid
+                        )
+                    }
+                )
+            }
+        }
+        if (isEditing) {
+            FloatingActionButton(
+                onClick = {viewModel.saveChange(
+                    billId = bill.id,
+                    amounts = latestAmounts,
+                    dueDatesMillis = latestDueDates,
+                    remindMeMillis = remindMeMillis,
+                    imagePath = imagePath,
+                    amount = currentBillAmount,
+                    supplierId = selectedSupplierId
+                )
+                navigator.pop()
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(24.dp)
+            ) {
+                Icon(Icons.Default.Check, contentDescription = "Save")
+            }
+        }
+
+    }
+
 }
 
 @Composable
@@ -176,7 +212,6 @@ fun UtilityBillInfo(
     amountText: String,
     suppliers: List<UtilitySupplier>,
     selectedSupplierId: Long?,
-    onEditToggle: () -> Unit,
     onAmountChange: (String) -> Unit,
     onSupplierChange: (Long) -> Unit,
     onReminderDateChanged: (Long?) -> Unit,
@@ -193,22 +228,6 @@ fun UtilityBillInfo(
             .fillMaxWidth()
             .padding(16.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 8.dp),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TextButton(onClick = onEditToggle) {
-                Icon(
-                    imageVector = if (isEditing) Icons.Default.Cancel else Icons.Default.Edit,
-                    contentDescription = if (isEditing) "Finish editing" else "Edit"
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(if (isEditing) "Cancel" else "Edit")
-            }
-        }
         // Bill Amount & Supplier
         Card(
             modifier = Modifier.fillMaxWidth()
@@ -455,13 +474,12 @@ fun TenantSlider(
     modifier: Modifier = Modifier
 ) {
     val dueDateLabel = dueDateMillis?.let { "Due: ${convertMillisToDate(it)}"} ?: "Add due date"
-    var checked by remember{mutableStateOf(false)}
 
     Card(
         modifier = Modifier
             .padding(vertical = 8.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (checked) MaterialTheme.colorScheme.secondaryContainer else { MaterialTheme.colorScheme.surfaceVariant}
+            containerColor = if (isPaid) MaterialTheme.colorScheme.secondaryContainer else { MaterialTheme.colorScheme.surfaceVariant}
         )
     ) {
         Column(
@@ -582,13 +600,12 @@ fun TenantSlidersSection(
     propertyTenants: List<Tenant>,
     isEditing: Boolean,
     billAmount: Double,
-    onTenantPaidChange: (tenantId: Long, isPaid: Boolean) -> Unit,
-    onSaveClick: (amounts: Map<Long, Double>, dueDatesMillis: Map<Long, Long?>) -> Unit
+    onSharesChanged: (amounts: Map<Long, Double>, dueDatesMillis: Map<Long, Long?>) -> Unit,
+    onTenantPaidChange: (tenantId: Long, isPaid: Boolean) -> Unit
 ) {
     val bill = billWithTenants.bill
     val tenantBills = billWithTenants.tenantBills
     val billId = bill.id
-    val navigator = LocalNavigator.current
 
     var tenantIdForDatePicker by remember { mutableStateOf<Long?>(null)}
     var dueDates by remember(billId) {
@@ -716,6 +733,15 @@ fun TenantSlidersSection(
         val sharesCents = remember(billAmount, selectedTenantId, percentages) {
             computeSharesCents(billAmount, selectedTenantId, percentages)
         }
+        val currentAmounts = remember(sharesCents, selectedTenantId) {
+            sharesCents
+                .filterKeys { it in selectedTenantId.toSet()}
+                .mapValues { (_, cents) -> cents / 100.0 }
+        }
+
+        LaunchedEffect(currentAmounts, dueDates) {
+            onSharesChanged(currentAmounts, dueDates)
+        }
 
         selectedTenantId.forEach { tenantId ->
             val tenant = propertyTenants.firstOrNull { it.id == tenantId} ?: return@forEach
@@ -781,31 +807,6 @@ fun TenantSlidersSection(
                 dueDateMillis = dueDateForTenant
             )
         }
-        // save changes and return to utility bills list
-        if (!readOnly) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-
-                Button(
-                    enabled = selectedTenantId.isNotEmpty(),
-                    onClick = {
-                        val amounts: Map<Long, Double> =
-                            sharesCents
-                                .filterKeys { it in selectedTenantId.toSet() }
-                                .mapValues { (_, cents) -> cents / 100.0 }
-                        onSaveClick(
-                            amounts,
-                            dueDates
-                        )
-                        navigator.pop()
-                    }
-                ) {
-                    Text("Save shares")
-                }
-            }
-        }
         if (tenantIdForDatePicker != null) {
             DatePickerModal(
                 onDateSelected = {millis ->
@@ -855,7 +856,7 @@ fun DatePickerModal(
 }
 
 fun convertMillisToDate(millis: Long): String {
-    val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+    val formatter = SimpleDateFormat("dd MMMM yyyy", Locale.getDefault())
     return formatter.format(Date(millis))
 }
 

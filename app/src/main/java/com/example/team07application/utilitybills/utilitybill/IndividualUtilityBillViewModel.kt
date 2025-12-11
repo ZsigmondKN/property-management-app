@@ -75,6 +75,44 @@ class IndividualUtilityBillViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun saveChange(
+        billId: Long,
+        amounts: Map<Long, Double>,
+        dueDatesMillis: Map<Long, Long?>,
+        remindMeMillis: Long?,
+        imagePath: String?,
+        amount: Double,
+        supplierId: Long
+    ) {
+        viewModelScope.launch {
+            saveTenantAmounts(
+                billId = billId,
+                amounts = amounts,
+                dueDatesMillis = dueDatesMillis
+            )
+
+            updateRemindMeDate(
+                billId = billId,
+                millis = remindMeMillis
+            )
+
+            updateImageAttachment(
+                billId = billId,
+                imagePath = imagePath
+            )
+
+            updateBillAmount(
+                billId = billId,
+                amount = amount
+            )
+
+            updateSupplier(
+                billId = billId,
+                supplierId = supplierId
+            )
+        }
+    }
+
     fun saveTenantAmounts(
         billId: Long,
         amounts: Map<Long, Double>,
