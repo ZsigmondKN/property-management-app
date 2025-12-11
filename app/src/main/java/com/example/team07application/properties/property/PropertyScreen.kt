@@ -42,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -80,6 +81,19 @@ fun PropertyScreen(
     val editableTenants = propertyViewModel.editableTenants
     val tenantsMarkedForDeletion = remember { mutableStateListOf<Long>() }
 
+    // Snapshot copies of original values when entering edit mode
+    val originalPropertySnapshot = remember { mutableStateOf<Property?>(null) }
+    val originalTenantsSnapshot = remember { mutableStateListOf<Tenant>() }
+
+    // Controls whether we should show the confirm-changes dialog
+    val showConfirmEditsDialog = remember { mutableStateOf(false) }
+
+    // Snapshot of computed diffs to show in the confirmation dialog (avoid recomputing twice)
+    val confirmPropertyChanges = remember { mutableStateOf<List<String>>(emptyList()) }
+    val confirmTenantsAdded = remember { mutableStateOf<List<Tenant>>(emptyList()) }
+    val confirmTenantsDeleted = remember { mutableStateOf<List<Tenant>>(emptyList()) }
+    val confirmFinalTenantList = remember { mutableStateOf<List<Tenant>>(emptyList()) }
+
     LaunchedEffect(propertyId) {
         propertyViewModel.loadPropertyDetails(propertyId)
     }
@@ -88,6 +102,19 @@ fun PropertyScreen(
     LaunchedEffect(isEditing) {
         if (!isEditing) {
             tenantsMarkedForDeletion.clear()
+            // clear snapshots when leaving edit mode
+            originalPropertySnapshot.value = null
+            originalTenantsSnapshot.clear()
+            // clear any pending confirm dialog state
+            confirmPropertyChanges.value = emptyList()
+            confirmTenantsAdded.value = emptyList()
+            confirmTenantsDeleted.value = emptyList()
+            confirmFinalTenantList.value = emptyList()
+        } else {
+            // entering edit mode: capture a snapshot of the current editable values
+            originalPropertySnapshot.value = editableProperty
+            originalTenantsSnapshot.clear()
+            originalTenantsSnapshot.addAll(editableTenants)
         }
         navigator.updateTopButton(
             topButtons = {
@@ -146,16 +173,52 @@ fun PropertyScreen(
                     },
                     tenantsMarkedForDeletion = tenantsMarkedForDeletion
                 )
+
+                Spacer(modifier = Modifier.height(96.dp))
             }
+
             if (isEditing) {
                 FloatingActionButton(
                     onClick = {
+                        // Compute final tenant list after removals
                         val finalList = editableTenants.filter { !tenantsMarkedForDeletion.contains(it.id) }
-                        propertyViewModel.syncAll(
-                            propertyId = propertyId,
-                            newProperty = editableProperty,
-                            newTenantList = finalList
-                        )
+
+                        // Compute changes between original and edited values
+                        val origProp = originalPropertySnapshot.value
+                        val propertyChanges = mutableListOf<String>()
+                        if (origProp != null) {
+                            if (origProp.address != editableProperty.address) propertyChanges.add("Address: '${origProp.address}' -> '${editableProperty.address}'")
+                            if (origProp.postcode != editableProperty.postcode) propertyChanges.add("Postcode: '${origProp.postcode}' -> '${editableProperty.postcode}'")
+                            if (origProp.latitude != editableProperty.latitude) propertyChanges.add("Latitude: '${origProp.latitude}' -> '${editableProperty.latitude}'")
+                            if (origProp.longitude != editableProperty.longitude) propertyChanges.add("Longitude: '${origProp.longitude}' -> '${editableProperty.longitude}'")
+                            if (origProp.accessInstructions != editableProperty.accessInstructions) propertyChanges.add("Access Instructions: '${origProp.accessInstructions}' -> '${editableProperty.accessInstructions}'")
+                        } else {
+                            // If the originals are null we assume all new fields
+                            propertyChanges.add("(All property fields may have changed)")
+                        }
+
+                        // Determine which tenants will be added and which tenants will be deleted
+                        val origTenantIds = originalTenantsSnapshot.map { it.id }.toSet()
+                        val finalTenantIds = finalList.map { it.id }.toSet()
+
+                        val tenantsAdded = finalList.filter { it.id !in origTenantIds }
+                        val tenantsDeleted = originalTenantsSnapshot.filter { it.id !in finalTenantIds }
+
+                        val hasAnyChanges = propertyChanges.isNotEmpty() || tenantsAdded.isNotEmpty() || tenantsDeleted.isNotEmpty()
+
+                        if (hasAnyChanges) {
+                            confirmPropertyChanges.value = propertyChanges.toList()
+                            confirmTenantsAdded.value = tenantsAdded.toList()
+                            confirmTenantsDeleted.value = tenantsDeleted.toList()
+                            confirmFinalTenantList.value = finalList.toList()
+                            showConfirmEditsDialog.value = true
+                        } else {
+                            propertyViewModel.syncAll(
+                                propertyId = propertyId,
+                                newProperty = editableProperty,
+                                newTenantList = finalList
+                            )
+                        }
                     },
                     modifier = Modifier
                         .padding(24.dp)
@@ -163,6 +226,36 @@ fun PropertyScreen(
                 ) {
                     Icon(Icons.Default.Check, contentDescription = "Save")
                 }
+            }
+
+            if (showConfirmEditsDialog.value) {
+                ConfirmEditsDialog(
+                    propertyChanges = confirmPropertyChanges.value,
+                    tenantsAdded = confirmTenantsAdded.value,
+                    tenantsDeleted = confirmTenantsDeleted.value,
+                    onDismiss = {
+                        showConfirmEditsDialog.value = false
+                        confirmPropertyChanges.value = emptyList()
+                        confirmTenantsAdded.value = emptyList()
+                        confirmTenantsDeleted.value = emptyList()
+                        confirmFinalTenantList.value = emptyList()
+                    },
+                    onConfirm = {
+                        showConfirmEditsDialog.value = false
+                        propertyViewModel.syncAll(
+                            propertyId = propertyId,
+                            newProperty = editableProperty,
+                            newTenantList = confirmFinalTenantList.value
+                        )
+
+                        // Reset everything
+                        tenantsMarkedForDeletion.clear()
+                        confirmPropertyChanges.value = emptyList()
+                        confirmTenantsAdded.value = emptyList()
+                        confirmTenantsDeleted.value = emptyList()
+                        confirmFinalTenantList.value = emptyList()
+                    }
+                )
             }
         }
     }
@@ -442,26 +535,26 @@ fun PropertyTenantsList(
     onAddTenant: () -> Pair<Int, Tenant>,
     onToggleTenantDeletion: (Long) -> Unit,
     tenantsMarkedForDeletion: List<Long>,
-    maxItemsCount: Int = 3
+    maxItemsCount: Int = 6
 ) {
     if (tenants.isEmpty() && !isEditing) return
 
-    var tenantToEditInSheet by remember { mutableStateOf<Pair<Int, Tenant>?>(null) }
+    val tenantToEditInSheet = remember { mutableStateOf<Pair<Int, Tenant>?>(null) }
 
-    if (tenantToEditInSheet != null) {
-        val (index, tenant) = tenantToEditInSheet!!
+    if (tenantToEditInSheet.value != null) {
+        val (index, tenant) = tenantToEditInSheet.value!!
 
         // set up a 'focus requester' so that when we add a new tenant
         // we can make the name field automatically highlighted
         val nameFocusRequester = remember { FocusRequester() }
         val keyboardController = LocalSoftwareKeyboardController.current
 
-        LaunchedEffect(tenantToEditInSheet) {
+        LaunchedEffect(tenantToEditInSheet.value) {
             nameFocusRequester.requestFocus()
             keyboardController?.show()
         }
 
-        ModalBottomSheet(onDismissRequest = { tenantToEditInSheet = null }) {
+        ModalBottomSheet(onDismissRequest = { tenantToEditInSheet.value = null }) {
             Column(
                 modifier = Modifier
                     .padding(16.dp)
@@ -476,7 +569,7 @@ fun PropertyTenantsList(
                     onChange = {
                         val updatedTenant = tenant.copy(name = it)
                         onUpdateTenant(index, updatedTenant)
-                        tenantToEditInSheet = index to updatedTenant
+                        tenantToEditInSheet.value = index to updatedTenant
                     }
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -487,7 +580,7 @@ fun PropertyTenantsList(
                     onChange = {
                         val updatedTenant = tenant.copy(email = it.ifBlank { null })
                         onUpdateTenant(index, updatedTenant)
-                        tenantToEditInSheet = index to updatedTenant
+                        tenantToEditInSheet.value = index to updatedTenant
                     }
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -498,12 +591,12 @@ fun PropertyTenantsList(
                     onChange = {
                         val updatedTenant = tenant.copy(phoneNumber = it.ifBlank { null })
                         onUpdateTenant(index, updatedTenant)
-                        tenantToEditInSheet = index to updatedTenant
+                        tenantToEditInSheet.value = index to updatedTenant
                     }
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 Button(
-                    onClick = { tenantToEditInSheet = null },
+                    onClick = { tenantToEditInSheet.value = null },
                     modifier = Modifier.align(Alignment.End)
                 ) {
                     Text("Done")
@@ -533,7 +626,7 @@ fun PropertyTenantsList(
                                 .padding(start = 16.dp)
                         )
                         IconButton(
-                            onClick = { tenantToEditInSheet = index to tenant },
+                            onClick = { tenantToEditInSheet.value = index to tenant },
                             enabled = !isMarkedForDeletion
                         ) {
                             Icon(
@@ -558,13 +651,170 @@ fun PropertyTenantsList(
                 Spacer(modifier = Modifier.height(8.dp))
                 Button(onClick = {
                     val new = onAddTenant()
-                    tenantToEditInSheet = new
+                    tenantToEditInSheet.value = new
                 }) {
                     Text("Add Tenant")
                 }
             }
         }
     }
+}
+
+@Composable
+fun ConfirmEditsDialog(
+    propertyChanges: List<String>,
+    tenantsAdded: List<Tenant>,
+    tenantsDeleted: List<Tenant>,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text("Confirm")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        },
+        text = {
+            Column(modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+            ) {
+                Column {
+                    Text(
+                        text = "Review changes",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "Are you sure you want to make the following changes?",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Property changes section
+                if (propertyChanges.isNotEmpty()) {
+                    Text(
+                        text = "Property changes (${propertyChanges.size})",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        propertyChanges.forEach { change ->
+                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                                Text(
+                                    text = "•",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.padding(end = 8.dp)
+                                )
+                                Text(
+                                    text = change,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider()
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
+                // Tenants added
+                if (tenantsAdded.isNotEmpty()) {
+                    Text(
+                        text = "Tenants to add (${tenantsAdded.size})",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.tertiary,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        tenantsAdded.forEach { t ->
+                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Filled.Edit,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.tertiary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Column {
+                                    Text(t.name.ifBlank { "New Tenant" }, style = MaterialTheme.typography.bodyMedium)
+                                    if (!t.email.isNullOrBlank()) {
+                                        Text(t.email, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider()
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
+                // Tenants deleted
+                if (tenantsDeleted.isNotEmpty()) {
+                    Text(
+                        text = "Tenants to delete (${tenantsDeleted.size})",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        tenantsDeleted.forEach { t ->
+                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Column {
+                                    Text(t.name.ifBlank { "Unnamed Tenant" }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                                    if (!t.email.isNullOrBlank()) {
+                                        Text(t.email, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider()
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
+                if (propertyChanges.isEmpty() && tenantsAdded.isEmpty() && tenantsDeleted.isEmpty()) {
+                    Text(
+                        text = "No changes detected.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    )
 }
 
 @Composable
