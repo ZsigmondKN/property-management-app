@@ -1,9 +1,9 @@
 package com.example.team07application.tenant.data
-
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import com.example.team07application.properties.data.Property
+import androidx.room.Update
 import com.example.team07application.relational.bill.TenantWithTenantBills
 import com.example.team07application.utilitybills.data.UtilityBill
 import kotlinx.coroutines.flow.Flow
@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.Flow
 interface TenantDao {
 
     @Insert
-    suspend fun insert(tenant: Tenant)
+    suspend fun insert(tenant: Tenant): Long
 
     @Query("SELECT * FROM tenants")
     fun getAllTenants(): Flow<List<Tenant>>
@@ -39,4 +39,9 @@ interface TenantDao {
         LIMIT 1
         """)
     suspend fun getTenantWithPropertyFromTenantId(billId: Long): String?
+    @Update
+    suspend fun updateTenant(tenant: Tenant)
+
+    @Query("DELETE FROM tenants WHERE id = :id")
+    suspend fun deleteTenant(id: Long)
 }

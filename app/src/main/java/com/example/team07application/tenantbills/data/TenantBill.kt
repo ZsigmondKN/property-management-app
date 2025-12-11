@@ -14,12 +14,14 @@ import java.time.Instant
         ForeignKey(
             entity = Tenant::class,
             parentColumns = ["id"],
-            childColumns = ["tenantId"]
+            childColumns = ["tenantId"],
+            onDelete = ForeignKey.CASCADE
         ),
         ForeignKey(
             entity = UtilityBill::class,
             parentColumns = ["id"],
-            childColumns = ["billId"]
+            childColumns = ["billId"],
+            onDelete = ForeignKey.CASCADE
         )
     ]
 )
