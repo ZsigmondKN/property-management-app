@@ -82,7 +82,8 @@ class IndividualUtilityBillViewModel(app: Application) : AndroidViewModel(app) {
         remindMeMillis: Long?,
         imagePath: String?,
         amount: Double,
-        supplierId: Long
+        supplierId: Long,
+        onComplete: () -> Unit
     ) {
         viewModelScope.launch {
             saveTenantAmounts(
@@ -110,38 +111,39 @@ class IndividualUtilityBillViewModel(app: Application) : AndroidViewModel(app) {
                 billId = billId,
                 supplierId = supplierId
             )
+
+            onComplete()
         }
     }
 
-    fun saveTenantAmounts(
+    private suspend fun saveTenantAmounts(
         billId: Long,
         amounts: Map<Long, Double>,
         dueDatesMillis: Map<Long, Long?>
     ) {
-        viewModelScope.launch {
-            val existing = billDao.getBillWithTenants(billId)
-            val existingTenantIds = existing?.tenantBills?.map { it.tenantId } ?: emptyList()
+        val existing = billDao.getBillWithTenants(billId)
+        val existingTenantIds = existing?.tenantBills?.map { it.tenantId } ?: emptyList()
 
-            val newTenantIds = amounts.keys.toList()
-            val removedTenantIds = existingTenantIds.filter { it !in newTenantIds }
+        val newTenantIds = amounts.keys.toList()
+        val removedTenantIds = existingTenantIds.filter { it !in newTenantIds }
 
-            if (removedTenantIds.isNotEmpty()) {
-                billDao.deleteTenantBill(billId, removedTenantIds)
-            }
-            amounts.forEach { (tenantId, amount) ->
-                val tenantBill = TenantBill(
-                    tenantId = tenantId,
-                    billId = billId,
-                    amount = amount,
-                    isPaid = false,
-                    datePaid = null,
-                    dueDate = dueDatesMillis[tenantId]?.let { millis ->
-                        Instant.ofEpochMilli(millis)
-                    }
-                )
-                billDao.addTenantToBill(tenantBill)
-            }
+        if (removedTenantIds.isNotEmpty()) {
+            billDao.deleteTenantBill(billId, removedTenantIds)
         }
+        amounts.forEach { (tenantId, amount) ->
+            val tenantBill = TenantBill(
+                tenantId = tenantId,
+                billId = billId,
+                amount = amount,
+                isPaid = false,
+                datePaid = null,
+                dueDate = dueDatesMillis[tenantId]?.let { millis ->
+                    Instant.ofEpochMilli(millis)
+                }
+            )
+            billDao.addTenantToBill(tenantBill)
+        }
+
     }
 
     fun deleteBill(billId: Long) {

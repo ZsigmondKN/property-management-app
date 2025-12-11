@@ -201,9 +201,11 @@ fun IndividualUtilityBillScreen(
                     remindMeMillis = remindMeMillis,
                     imagePath = imagePath,
                     amount = currentBillAmount,
-                    supplierId = selectedSupplierId
+                    supplierId = selectedSupplierId,
+                    onComplete = {
+                        navigator.pop()
+                    }
                 )
-                navigator.pop()
                 },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
@@ -678,14 +680,24 @@ fun TenantSlidersSection(
     }
     var percentages by remember(billId) {
         mutableStateOf(
-            if (tenantBills.isEmpty() || bill.amount == 0.0) {
+            if (tenantBills.isEmpty()) {
                 emptyMap()
             } else {
-                val raw = tenantBills.associate {tb ->
-                    val pct = (tb.amount / bill.amount) * 100.0
-                    tb.tenantId to pct.toFloat()
+                val totalTenantAmount = tenantBills.sumOf { it.amount }
+                if (totalTenantAmount <= 0.0){
+                    val equal = tenantBills.associate { tb ->
+                        tb.tenantId to (100f/tenantBills.size)
+                    }
+                    normaliseTo100(equal)
+                } else {
+                    val raw = tenantBills.associate {tb ->
+                        val pct = (tb.amount / totalTenantAmount) * 100.0
+                        tb.tenantId to pct.toFloat()
+                    }
+                    normaliseTo100(raw)
                 }
-                normaliseTo100(raw)
+
+
             }
         )
     }
