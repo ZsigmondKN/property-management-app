@@ -264,7 +264,7 @@ fun UtilityBillInfo(
     onImagePathChanged: (String?) -> Unit
 ) {
     val bill = billWithTenants.bill
-
+    var notes by remember { mutableStateOf("")}
     var showModal by remember { mutableStateOf(false)}
 
     val reminderLabel = remindMeMillis?.let { convertMillisToDate(it)} ?: "Add reminder date"
@@ -359,6 +359,34 @@ fun UtilityBillInfo(
                 onImagePathChanged(savedPath)
             }
         )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                Text(
+                    text = "Notes",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { if (isEditing) notes = it},
+                    enabled = isEditing,
+                    readOnly = !isEditing,
+                    label = { Text("Notes (optional)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = false
+                )
+            }
+        }
     }
 }
 
@@ -517,9 +545,16 @@ fun TenantSlider(
     onRemove: () -> Unit,
     readOnly: Boolean,
     dueDateMillis: Long?,
+    paidDateMillis: Long?,
     modifier: Modifier = Modifier
 ) {
-    val dueDateLabel = dueDateMillis?.let { "Due: ${convertMillisToDate(it)}"} ?: "Add due date"
+    val dueDateLabel = dueDateMillis?.let {
+        "Due: ${convertMillisToDate(it)}"
+    } ?: "Add due date"
+
+    val paidDateLabel = if (isPaid && paidDateMillis != null) {
+        "Paid: ${convertMillisToDate(paidDateMillis)}"
+    } else null
 
     Card(
         modifier = Modifier
@@ -600,21 +635,35 @@ fun TenantSlider(
                     .padding(top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ){
-                // Tenant bill due date button
-                Text(
-                    text = dueDateLabel,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                Column(
                     modifier = Modifier
+                        .weight(1f)
                         .padding(top = 4.dp)
-                        .let { base ->
-                            if (readOnly) base else base.clickable { onAddDueDateClick() }
-                        },
-                )
+                ) {
+                    // Tenant bill due date button
+                    Text(
+                        text = dueDateLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .padding(top = 4.dp)
+                            .let { base ->
+                                if (readOnly) base else base.clickable { onAddDueDateClick() }
+                            },
+                    )
+
+                    if (paidDateLabel != null) {
+                        Text(
+                            text = paidDateLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+                }
+
 
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.End
                 ){
@@ -652,7 +701,6 @@ fun TenantSlidersSection(
     val bill = billWithTenants.bill
     val tenantBills = billWithTenants.tenantBills
     val billId = bill.id
-
     var tenantIdForDatePicker by remember { mutableStateOf<Long?>(null)}
     var dueDates by remember(billId) {
         mutableStateOf(
@@ -661,7 +709,6 @@ fun TenantSlidersSection(
             }
         )
     }
-
     var paidStates by remember(billId) {
         mutableStateOf(
             tenantBills.associate { tb ->
@@ -669,10 +716,15 @@ fun TenantSlidersSection(
             }
         )
     }
-
+    var paidDates by remember(billId) {
+        mutableStateOf(
+            tenantBills.associate { tb ->
+                tb.tenantId to tb.datePaid?.toEpochMilli()
+            }
+        )
+    }
     val hasExistingShares = tenantBills.isNotEmpty()
     val readOnly = hasExistingShares && !isEditing
-
     var selectedTenantId by remember(billId) {
         mutableStateOf(
             tenantBills.map { it.tenantId }
@@ -696,8 +748,6 @@ fun TenantSlidersSection(
                     }
                     normaliseTo100(raw)
                 }
-
-
             }
         )
     }
@@ -804,6 +854,7 @@ fun TenantSlidersSection(
             val pct = percentages[tenantId] ?: 0f
             val dueDateForTenant = dueDates[tenantId]
             val isPaid = paidStates[tenantId] ?: false
+            val paidDateForTenant = paidDates[tenantId]
 
             val cents = sharesCents[tenantId] ?: 0
             val amountText = String.format("%.2f", cents /100.0)
@@ -844,6 +895,8 @@ fun TenantSlidersSection(
                 },
                 onTenantPaidChange = { checked ->
                     paidStates = paidStates + (tenantId to checked)
+                    val nowMillis = if (checked) System.currentTimeMillis() else null
+                    paidDates = paidDates + (tenantId to nowMillis)
                     onTenantPaidChange(tenantId, checked)
                 },
                 onAddDueDateClick = {
@@ -860,7 +913,8 @@ fun TenantSlidersSection(
                     }
                 },
                 readOnly = readOnly,
-                dueDateMillis = dueDateForTenant
+                dueDateMillis = dueDateForTenant,
+                paidDateMillis = paidDateForTenant
             )
         }
         if (tenantIdForDatePicker != null) {
@@ -939,6 +993,13 @@ fun SupplierDropdown(
             label = { Text("Supplier") },
             modifier = Modifier
                 .fillMaxWidth()
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clickable(enabled = isEditing){
+                    expanded = true
+                }
         )
 
         DropdownMenu(
