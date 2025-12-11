@@ -560,40 +560,18 @@ fun PropertyAccessInstructions(
 ) {
     val accessInstructions = property.accessInstructions
     if (accessInstructions.isNullOrBlank() && !isEditing) return
+
     Card {
         Column(Modifier.padding(16.dp).fillMaxWidth()) {
             Title("Property Access Instructions")
-            if (!accessInstructions.isNullOrBlank()) {
-                if (isEditing) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(
-                            onClick = { onUpdateProperty(property.copy(accessInstructions = "")) }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Clear,
-                                contentDescription = "Remove Access Instructions",
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                        TextInput(
-                            label = "Access Instructions",
-                            text = property.accessInstructions,
-                            onChange = { onUpdateProperty(property.copy(accessInstructions = it)) }
-                        )
-                    }
-                } else {
-                    Text(property.accessInstructions)
-                }
-            }
-
-            if (accessInstructions.isNullOrBlank() && isEditing) {
-                Button(
-                    onClick = { onUpdateProperty(property.copy(accessInstructions = "New instruction")) }
-                ) {
-                    Text("Add Access Instruction")
-                }
+            if (isEditing) {
+                TextInput(
+                    label = "Access Instructions",
+                    text = accessInstructions ?: "",
+                    onChange = { onUpdateProperty(property.copy(accessInstructions = it.ifBlank { null })) }
+                )
+            } else {
+                Text(accessInstructions!!)
             }
         }
     }
