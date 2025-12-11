@@ -187,10 +187,11 @@ fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>,
 
 @Composable
 fun TenantCard(twb: TenantWithTenantBills, tenantsViewModel: TenantViewModel, context: Context) {
-    var address: String? = null
     if (twb.tenantBills.isNotEmpty()) {
         val unpaidCount = twb.tenantBills.count { !it.isPaid }
         val paidCount = twb.tenantBills.count { it.isPaid }
+        val address = loadInAddress(tenantsViewModel, twb)
+        var addressText = ""
         val totalCount = twb.tenantBills.size
         val calculations = remember(twb) {
             val today = java.time.LocalDate.now()
@@ -245,8 +246,16 @@ fun TenantCard(twb: TenantWithTenantBills, tenantsViewModel: TenantViewModel, co
                     ) {
                     Text(
                         text = twb.tenant.name,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         style = MaterialTheme.typography.titleMedium
+                    )
+                    if (address != null){
+                        addressText = address
+                    }
+                    Text(
+                        text = addressText,
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleSmall
                     )
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -291,7 +300,6 @@ fun TenantCard(twb: TenantWithTenantBills, tenantsViewModel: TenantViewModel, co
 
 
                                 val buttonEnabled = calculations.second > 0
-                                address = loadInAddress(tenantsViewModel, twb)
 
                                 Button(
                                     onClick = {
@@ -345,7 +353,7 @@ fun TenantCard(twb: TenantWithTenantBills, tenantsViewModel: TenantViewModel, co
 
 
                                 val buttonEnabled = calculations.first > 0
-                                address = loadInAddress(tenantsViewModel, twb)
+
 
                                 Button(
                                     onClick = {
