@@ -70,6 +70,7 @@ import com.example.team07application.tenant.data.Tenant
 import com.example.team07application.properties.components.SelectImage
 import com.example.team07application.properties.components.UriImage
 import com.example.team07application.map.MapPinPicker
+import androidx.compose.foundation.shape.RoundedCornerShape
 
 @Composable
 fun PropertyScreen(
@@ -282,37 +283,35 @@ fun PropertyDetails(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
 
-        if (isEditing) {
-            Card {
-                Column(Modifier.padding(16.dp).fillMaxWidth()) {
-                    PropertyAddress(property, onUpdateProperty)
-                }
-            }
-        }
-
         Card {
-            Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .height(180.dp)
-                    .padding(16.dp)
-                    .fillMaxWidth()
-            ) {
-                PropertyInfo(
-                    property = property,
-                    onUpdateProperty = onUpdateProperty,
-                    modifier = Modifier.weight(0.4f),
-                    isEditing = isEditing,
-                    propertyViewModel = propertyViewModel
-
-                )
-                Spacer(modifier = Modifier.width(16.dp))
-                PropertyPicture(
-                    property = property,
-                    modifier = Modifier.weight(0.6f),
-                    onUpdateProperty = onUpdateProperty,
-                    isEditing = isEditing
-                )
+            Column(Modifier.padding(16.dp).fillMaxWidth()) {
+                if (isEditing) Title("Property Details")
+                Row(
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .height(180.dp)
+                        .fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.weight(0.4f).fillMaxHeight(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (isEditing) {
+                            PropertyAddress(property, onUpdateProperty)
+                            PropertyPostcode(property, onUpdateProperty, true, showTitle = false)
+                        } else {
+                            PropertyPostcode(property, onUpdateProperty, false, showTitle = true)
+                            DirectionsButton(property, LocalContext.current, propertyViewModel,false)
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(16.dp))
+                    PropertyPicture(
+                        property = property,
+                        modifier = Modifier.weight(0.6f),
+                        onUpdateProperty = onUpdateProperty,
+                        isEditing = isEditing
+                    )
+                }
             }
         }
         EditGeolocation(property, onUpdateProperty, isEditing)
@@ -339,26 +338,6 @@ fun PropertyAddress(
         text = property.address,
         onChange = { onUpdateProperty(property.copy(address = it)) }
     )
-}
-
-@Composable
-fun PropertyInfo(
-    property: Property,
-    onUpdateProperty: (Property) -> Unit,
-    propertyViewModel: PropertyViewModel,
-    modifier: Modifier = Modifier,
-    isEditing: Boolean
-) {
-    val context = LocalContext.current
-    Column(
-        modifier = modifier.fillMaxHeight(),
-        verticalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Column {
-            PropertyPostcode(property, onUpdateProperty, isEditing)
-        }
-        DirectionsButton(property, context, propertyViewModel, isEditing)
-    }
 }
 
 @Composable
@@ -423,14 +402,14 @@ fun PropertyPicture(
                     uri = uri,
                     contentDescription = "Property picture",
                     modifier = Modifier.fillMaxHeight()
-                        .clip(MaterialTheme.shapes.medium)
+                        .clip(RoundedCornerShape(8.dp))
                 )
             } else {
                 Image(
                     painter = painterResource(id = R.drawable.property_picture_placeholder),
                     contentDescription = "Property picture",
                     modifier = Modifier.fillMaxHeight()
-                        .clip(MaterialTheme.shapes.medium)
+                        .clip(RoundedCornerShape(8.dp))
                 )
             }
         }
@@ -458,9 +437,10 @@ fun NoMapDataAlert(onDismiss: () -> Unit) {
 fun PropertyPostcode(
     property: Property,
     onUpdateProperty: (Property) -> Unit,
-    isEditing: Boolean
+    isEditing: Boolean,
+    showTitle: Boolean = true
 ) {
-    Title("Postcode")
+    if (showTitle) Title("Postcode")
     if (isEditing) {
         TextInput(
             label = "Postcode",
