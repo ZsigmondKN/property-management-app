@@ -69,6 +69,7 @@ import com.example.team07application.tenant.data.Tenant
 
 import com.example.team07application.properties.components.SelectImage
 import com.example.team07application.properties.components.UriImage
+import com.example.team07application.map.MapPinPicker
 
 @Composable
 fun PropertyScreen(
@@ -477,36 +478,97 @@ fun EditGeolocation(
     onUpdateProperty: (Property) -> Unit,
     isEditing: Boolean
 ) {
-    if (isEditing) {
-        var latText by remember { mutableStateOf(property.latitude?.toString() ?: "") }
-        var lonText by remember { mutableStateOf(property.longitude?.toString() ?: "") }
+    if (!isEditing) return
 
-        Card {
-            Column(Modifier.padding(16.dp).fillMaxWidth()) {
-                TextInput(
-                    label = "Property Latitude",
-                    text = latText,
-                    onChange = {
-                        latText = it
-                        val value = it.toDoubleOrNull()
-                        if (value != null) {
-                            onUpdateProperty(property.copy(latitude = value))
+    var latText by remember { mutableStateOf(property.latitude?.toString() ?: "") }
+    var lonText by remember { mutableStateOf(property.longitude?.toString() ?: "") }
+    var showMapPicker by remember { mutableStateOf(false) }
+
+    LaunchedEffect(property.latitude, property.longitude) {
+        latText = property.latitude?.toString() ?: ""
+        lonText = property.longitude?.toString() ?: ""
+    }
+
+    Card {
+        Column(Modifier.padding(16.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Title("Property Geolocation")
+
+            // Manual entry
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = latText,
+                    onValueChange = { v ->
+                        latText = v
+                        val parsed = v.toDoubleOrNull()
+                        if (parsed != null) {
+                            onUpdateProperty(property.copy(latitude = parsed))
+                        } else if (v.isBlank()) {
+                            onUpdateProperty(property.copy(latitude = null))
                         }
-                    }
+                    },
+                    label = { Text("Latitude") },
+                    modifier = Modifier.weight(1f)
                 )
-                TextInput(
-                    label = "Property Longitude",
-                    text = lonText,
-                    onChange = {
-                        lonText = it
-                        val value = it.toDoubleOrNull()
-                        if (value != null) {
-                            onUpdateProperty(property.copy(longitude = value))
+
+                OutlinedTextField(
+                    value = lonText,
+                    onValueChange = { v ->
+                        lonText = v
+                        val parsed = v.toDoubleOrNull()
+                        if (parsed != null) {
+                            onUpdateProperty(property.copy(longitude = parsed))
+                        } else if (v.isBlank()) {
+                            onUpdateProperty(property.copy(longitude = null))
                         }
-                    }
+                    },
+                    label = { Text("Longitude") },
+                    modifier = Modifier.weight(1f)
                 )
             }
+
+            // Map picker entry
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Button(onClick = { showMapPicker = true }) {
+                    Icon(imageVector = Icons.Filled.LocationOn, contentDescription = "Pick on map")
+                    Spacer(Modifier.width(8.dp))
+                    Text("Pick on map")
+                }
+
+                TextButton(onClick = {
+                    latText = ""
+                    lonText = ""
+                    onUpdateProperty(property.copy(latitude = null, longitude = null))
+                }) {
+                    Text("Clear")
+                }
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                val latValid = latText.isBlank() || latText.toDoubleOrNull() != null
+                val lonValid = lonText.isBlank() || lonText.toDoubleOrNull() != null
+                if (!latValid || !lonValid) {
+                    Text("Invalid coordinates", color = MaterialTheme.colorScheme.error)
+                }
+            }
         }
+    }
+
+    if (showMapPicker) {
+        // initialise at existing coordinates or fallback to city centre coordinates
+        val initialLat = property.latitude ?: 53.38049489879234
+        val initialLon = property.longitude ?: -1.4722631736198848
+
+        MapPinPicker(
+            initialLatitude = initialLat,
+            initialLongitude = initialLon,
+            onLocationSelected = { latitude, longitude ->
+                latText = latitude.toString()
+                lonText = longitude.toString()
+                onUpdateProperty(property.copy(latitude = latitude, longitude = longitude))
+                showMapPicker = false
+            },
+            onDismiss = { showMapPicker = false }
+        )
     }
 }
 
