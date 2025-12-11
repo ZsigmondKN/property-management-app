@@ -36,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.team07application.properties.list.PropertyListScreen
 import com.example.team07application.tenantbills.TenantBillsScreen
-import com.example.team07application.testing.TestingScreen
 import com.example.team07application.ui.theme.Team07ApplicationTheme
 import com.example.team07application.utilitybills.UtilityBillsListScreen
 import com.example.team07application.utils.Navigator
@@ -153,8 +152,7 @@ fun PermissionSettings(context: Context, onDismiss: () -> Unit){
 enum class ScreenID {
     PROPERTIES,
     UTILITY_BILLS,
-    TENANT_BILLS,
-    TESTING
+    TENANT_BILLS
 }
 
 data class NavigationComponent(
@@ -177,8 +175,7 @@ data class NavigationComponent(
 val navigationList = listOf(
     NavigationComponent("Properties", Icons.Filled.HolidayVillage, Icons.Outlined.HolidayVillage, ScreenID.PROPERTIES),
     NavigationComponent("Utility Bills", Icons.Filled.Receipt, Icons.Outlined.Receipt, ScreenID.UTILITY_BILLS),
-    NavigationComponent("Tenant Bills", Icons.Filled.Description, Icons.Outlined.Description, ScreenID.TENANT_BILLS),
-    NavigationComponent("Testing", Icons.Filled.Science, Icons.Outlined.Science, ScreenID.TESTING)
+    NavigationComponent("Tenant Bills", Icons.Filled.Description, Icons.Outlined.Description, ScreenID.TENANT_BILLS)
 )
 
 
@@ -207,9 +204,6 @@ fun NavigationComponents(
                             padding ->
                             TenantBillsScreen(innerPadding = padding)
                         })
-                        ScreenID.TESTING -> navigator.clearTo("Testing", content= {
-                                padding -> TestingScreen(innerPadding = padding)
-                        })
                     }
                 },
                 icon = { navigation.IconStyled(isSelected) },
@@ -232,9 +226,9 @@ val LocalLocationViewModel = staticCompositionLocalOf<LocationViewModel> {
 fun NavigationScaffold() {
     val navigator = LocalNavigator.current
 
-    // Initialise navigator by going to the tenant bills page
+    // Initialise navigator by going to the Utility Bills page
     if (navigator.current == null) {
-        navigator.to("Tenant Bills", content = { padding -> TenantBillsScreen(innerPadding = padding) })
+        navigator.to("Utility Bills", content = { padding -> UtilityBillsListScreen(innerPadding = padding) })
     }
 
     // This will catch android swipe gestures
@@ -255,20 +249,29 @@ fun NavigationScaffold() {
                 },
                 // Render an optional icon button provided by the current page
                 actions = {
-                    // Use the current NavEntry's topButtonIcon if present
-                    val topIcon = navigator.current?.topButtonIcon
-                    if (topIcon != null) {
-                        IconButton(onClick = { navigator.clickTopButton() }, colors = IconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            disabledContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(
-                                alpha = 0.3f
-                            ),
-                            disabledContentColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(
-                                alpha = 0.3f
-                            )
-                        )) {
-                            topIcon()
+                    val currentEntry = navigator.current
+
+                    // Check for multiple buttons
+                    if (currentEntry?.topButtons != null) {
+                        currentEntry.topButtons.invoke(this)
+                    } else {
+                        // Use the current NavEntry's topButtonIcon if present
+                        val topIcon = navigator.current?.topButtonIcon
+                        if (topIcon != null) {
+                            IconButton(
+                                onClick = { navigator.clickTopButton() }, colors = IconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    disabledContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(
+                                        alpha = 0.3f
+                                    ),
+                                    disabledContentColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(
+                                        alpha = 0.3f
+                                    )
+                                )
+                            ) {
+                                topIcon()
+                            }
                         }
                     }
                 },

@@ -32,7 +32,7 @@ class DatabaseSeeder {
 
         // Add properties
         val property1 = Property(id = 1, address = "123 Fake St", postcode = "S3 4NA", accessInstructions = "Key under mat", imagePath = "/path/to/image1.jpg", latitude = null, longitude = null)
-        val property2 = Property(id = 2, address = "456 Fake St", postcode = "S1 5BC", accessInstructions = "Key under mat", imagePath = "/path/to/image2.jpg", latitude = null, longitude = null)
+        val property2 = Property(id = 2, address = "456 Fake St", postcode = "S1 5BC", accessInstructions = null, imagePath = "/path/to/image2.jpg", latitude = null, longitude = null)
 
         propertyDao.insert(property1)
         propertyDao.insert(property2)
@@ -64,5 +64,6 @@ class DatabaseSeeder {
         // Associate tenants to the bill (with amounts)
         billDao.addTenantToBill(TenantBill(tenantId = 1, billId = 1, amount = 60.0, datePaid = null, isPaid = false, dueDate = Instant.parse("2025-12-14T00:00:00Z")))
         billDao.addTenantToBill(TenantBill(tenantId = 2, billId = 1, amount = 60.0, datePaid = null, isPaid = false, dueDate = Instant.parse("2025-11-23T00:00:00Z")))
+
     }
 }

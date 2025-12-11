@@ -1,6 +1,7 @@
 package com.example.team07application.utils
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 
@@ -10,7 +11,9 @@ data class NavEntry(
     // Optional composable to render an icon button in the top app bar
     val topButtonIcon: (@Composable () -> Unit)? = null,
     // Optional callback invoked when the top navigation button is clicked
-    val topButtonAction: (() -> Unit)? = null
+    val topButtonAction: (() -> Unit)? = null,
+    // Optional list of composable and callback pairs containing icon buttons and click actions
+    val topButtons: (@Composable RowScope.() -> Unit)? = null
 )
 
 // This is a basic framework for holding navigation state
@@ -25,9 +28,10 @@ class Navigator {
         title: String,
         content: @Composable (PaddingValues) -> Unit,
         topButtonIcon: (@Composable () -> Unit)? = null,
-        topButtonAction: (() -> Unit)? = null
+        topButtonAction: (() -> Unit)? = null,
+        topButtons: (@Composable RowScope.() -> Unit)? = null
     ) {
-        _routeStack.add(NavEntry(title, content, topButtonIcon, topButtonAction))
+        _routeStack.add(NavEntry(title, content, topButtonIcon, topButtonAction, topButtons))
     }
 
     // Use this to simply go back one page
@@ -42,22 +46,28 @@ class Navigator {
         title: String,
         content: @Composable (PaddingValues) -> Unit,
         topButtonIcon: (@Composable () -> Unit)? = null,
-        topButtonAction: (() -> Unit)? = null
+        topButtonAction: (() -> Unit)? = null,
+        topButtons: (@Composable RowScope.() -> Unit)? = null
     ) {
         _routeStack.clear()
-        to(title, content, topButtonIcon, topButtonAction)
+        to(title, content, topButtonIcon, topButtonAction, topButtons)
     }
 
     // Update the top button for the current page without pushing a new NavEntry.
     // This lets the page itself register its icon/action when it composes.
     fun updateTopButton(
         topButtonIcon: (@Composable () -> Unit)? = null,
-        topButtonAction: (() -> Unit)? = null
+        topButtonAction: (() -> Unit)? = null,
+        topButtons: (@Composable RowScope.() -> Unit)? = null
     ) {
         if (_routeStack.isNotEmpty()) {
             val idx = _routeStack.lastIndex
             val current = _routeStack[idx]
-            _routeStack[idx] = current.copy(topButtonIcon = topButtonIcon, topButtonAction = topButtonAction)
+            _routeStack[idx] = current.copy(
+                topButtonIcon = topButtonIcon,
+                topButtonAction = topButtonAction,
+                topButtons = topButtons
+            )
         }
     }
 
@@ -66,8 +76,12 @@ class Navigator {
         if (_routeStack.isNotEmpty()) {
             val idx = _routeStack.lastIndex
             val current = _routeStack[idx]
-            if (current.topButtonIcon != null || current.topButtonAction != null) {
-                _routeStack[idx] = current.copy(topButtonIcon = null, topButtonAction = null)
+            if (current.topButtonIcon != null || current.topButtonAction != null || current.topButtons != null) {
+                _routeStack[idx] = current.copy(
+                    topButtonIcon = null,
+                    topButtonAction = null,
+                    topButtons = null
+                )
             }
         }
     }
