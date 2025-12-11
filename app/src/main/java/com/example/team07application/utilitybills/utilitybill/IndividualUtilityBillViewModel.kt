@@ -143,4 +143,15 @@ class IndividualUtilityBillViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    fun deleteBill(billId: Long) {
+        viewModelScope.launch{
+            try {
+                billDao.deleteTenantBillsForBill(billId)
+                billDao.deleteBill(billId)
+            } catch(e: Exception){
+
+            }
+        }
+    }
 }

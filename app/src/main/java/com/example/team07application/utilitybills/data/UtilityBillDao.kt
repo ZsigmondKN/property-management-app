@@ -90,4 +90,9 @@ interface UtilityBillDao {
         billId: Long,
         imagePath: String?
     )
+    @Query("DELETE FROM tenant_bills WHERE billId = :billId")
+    suspend fun deleteTenantBillsForBill(billId: Long)
+
+    @Query("DELETE From utility_bills WHERE id = :billId")
+    suspend fun deleteBill(billId: Long)
 }

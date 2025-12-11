@@ -26,7 +26,9 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -80,6 +82,7 @@ fun IndividualUtilityBillScreen(
     billWithTenants: UtilityBillWithTenantsBills,
     viewModel: IndividualUtilityBillViewModel = viewModel()
 ) {
+    var deleteWarning by remember { mutableStateOf(false) }
     var isEditing by remember { mutableStateOf(false) }
     val navigator = LocalNavigator.current
     val bill = billWithTenants.bill
@@ -112,6 +115,7 @@ fun IndividualUtilityBillScreen(
     LaunchedEffect(isEditing) {
         navigator.updateTopButton(
             topButtons = {
+                // Edit button
                 IconButton(
                     onClick = {
                         if (isEditing) {
@@ -126,6 +130,16 @@ fun IndividualUtilityBillScreen(
                     Icon(
                         imageVector = if (isEditing) Icons.Default.Cancel else Icons.Default.Edit,
                         contentDescription = if (isEditing) "Cancel" else "Edit"
+                    )
+                }
+                // Delete button
+
+                IconButton(
+                    onClick = { deleteWarning = true}
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Delete utility bill"
                     )
                 }
             }
@@ -198,6 +212,36 @@ fun IndividualUtilityBillScreen(
                 Icon(Icons.Default.Check, contentDescription = "Save")
             }
         }
+
+    }
+    if (deleteWarning) {
+        AlertDialog(
+            onDismissRequest = { deleteWarning = false},
+            title = { Text("Delete utility bill?")},
+            text = {
+                Text("Are you sure you want to delete this utility bill? This action cannot be undone.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        deleteWarning = false
+                        viewModel.deleteBill(bill.id)
+                        navigator.pop()
+                    }
+                ) {
+                    Text(
+                        text = "Delete",
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteWarning = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
 
     }
 
