@@ -52,10 +52,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.team07application.utilitybills.capitalise
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import com.example.team07application.utils.SendEmail
+import kotlinx.coroutines.coroutineScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.IntrinsicSize
+import android.util.Log
 
 
 @Composable
@@ -82,7 +88,8 @@ fun TenantBillsScreen(innerPadding: PaddingValues, modifier: Modifier = Modifier
             onFilterChange = { tenantsViewModel.onFilter(it) },
             currentSort = currentSort,
             onSortChange = { tenantsViewModel.onSort(it) },
-            context = context
+            context = context,
+            tenantsViewModel = tenantsViewModel
         )
     }
 
@@ -99,7 +106,9 @@ fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>,
                onFilterChange: (TenantsFilter) -> Unit,
                currentSort: TenantSort,
                onSortChange: (TenantSort) -> Unit,
-               modifier: Modifier = Modifier, context: Context){
+               modifier: Modifier = Modifier,
+               context: Context,
+               tenantsViewModel: TenantViewModel){
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)){
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -169,35 +178,53 @@ fun TenantList(tenantWithTenantBills: List<TenantWithTenantBills>,
                 }
             } else {
                 items(tenantWithTenantBills) { twb ->
-                    TenantCard(twb, context)
+                    TenantCard(twb,tenantsViewModel, context)
                 }
             }
         }
-
     }
 }
 
 @Composable
-fun TenantCard(twb: TenantWithTenantBills, context: Context){
-
+fun TenantCard(twb: TenantWithTenantBills, tenantsViewModel: TenantViewModel, context: Context) {
     if (twb.tenantBills.isNotEmpty()) {
         val unpaidCount = twb.tenantBills.count { !it.isPaid }
         val paidCount = twb.tenantBills.count { it.isPaid }
+        val address = loadInAddress(tenantsViewModel, twb)
+        var addressText = ""
         val totalCount = twb.tenantBills.size
         val calculations = remember(twb) {
             val today = java.time.LocalDate.now()
             val zoneId = ZoneId.systemDefault()
-            val overdueCalc = twb.tenantBills.count{
+            val overdueBills = twb.tenantBills.filter {
                 !it.isPaid && it.dueDate != null &&
                         it.dueDate.atZone(zoneId).toLocalDate().isBefore(today)
             }
-            val upcomingCalc = twb.tenantBills.count{
+            val overdueCalc = overdueBills.count()
+
+            val upcomingCalc = twb.tenantBills.count {
                 !it.isPaid && it.dueDate != null &&
                         it.dueDate.atZone(zoneId).toLocalDate().isAfter(today)
             }
 
             Pair(overdueCalc, upcomingCalc)
         }
+        val today = java.time.LocalDate.now()
+        val zoneId = ZoneId.systemDefault()
+        LaunchedEffect(twb.tenant.id) {
+            val overdueBills = twb.tenantBills.filter {
+                !it.isPaid && it.dueDate != null &&
+                        it.dueDate.atZone(zoneId).toLocalDate().isBefore(today)
+            }
+            val upcomingBills = twb.tenantBills.filter {
+                !it.isPaid && it.dueDate != null &&
+                        it.dueDate.atZone(zoneId).toLocalDate().isAfter(today)
+            }
+            tenantsViewModel.loadUtilityType(overdueBills, twb.tenant.id, "Overdue")
+            tenantsViewModel.loadUtilityType(upcomingBills, twb.tenant.id, "Upcoming")
+        }
+
+
 
         Card(
             colors = CardDefaults.cardColors(
@@ -216,11 +243,19 @@ fun TenantCard(twb: TenantWithTenantBills, context: Context){
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
 
-                    ){
+                    ) {
                     Text(
                         text = twb.tenant.name,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         style = MaterialTheme.typography.titleMedium
+                    )
+                    if (address != null){
+                        addressText = address
+                    }
+                    Text(
+                        text = addressText,
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleSmall
                     )
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -269,10 +304,15 @@ fun TenantCard(twb: TenantWithTenantBills, context: Context){
                                 Button(
                                     onClick = {
                                         SendEmail(
-                                            "Bill Reminder",
+                                            "Due Bills Reminder",
                                             context,
                                             twb,
-                                            calculations.second
+                                            calculations.second,
+                                            address,
+                                            loadInUtilityTypes(
+                                                tenantsViewModel, twb,
+                                                "Due"
+                                            )
                                         )
                                     },
                                     modifier = Modifier.fillMaxSize(),
@@ -314,13 +354,16 @@ fun TenantCard(twb: TenantWithTenantBills, context: Context){
 
                                 val buttonEnabled = calculations.first > 0
 
+
                                 Button(
                                     onClick = {
                                         SendEmail(
-                                            "Bill Overdue",
+                                            "Late Bills",
                                             context,
                                             twb,
-                                            calculations.first
+                                            calculations.first,
+                                            address,
+                                            loadInUtilityTypes(tenantsViewModel, twb, "Late")
                                         )
                                     },
                                     modifier = Modifier.fillMaxSize(),
@@ -348,5 +391,31 @@ fun TenantCard(twb: TenantWithTenantBills, context: Context){
         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
     }
 }
+
+
+fun loadInAddress(tenantsViewModel: TenantViewModel, twb: TenantWithTenantBills): String?{
+    tenantsViewModel.tenantWithProperty.value.forEach { (id ,propertyAddress) ->
+        if(twb.tenant.id == id)
+            return propertyAddress
+    }
+    return "Address not found"
+}
+
+fun loadInUtilityTypes(tenantsViewModel: TenantViewModel, twb: TenantWithTenantBills, billType: String): List<String?>{
+    if(billType == "Late") {
+        tenantsViewModel.tenantWithOverdueBills.value.forEach { (id, utilityTypes) ->
+            if (twb.tenant.id == id)
+                return utilityTypes
+        }
+    }
+    else
+        tenantsViewModel.tenantWithUpcomingBills.value.forEach { (id, utilityTypes) ->
+            if (twb.tenant.id == id)
+                return utilityTypes
+        }
+    return emptyList()
+}
+
+
 
 

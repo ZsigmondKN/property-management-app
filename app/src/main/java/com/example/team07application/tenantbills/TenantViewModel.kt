@@ -6,12 +6,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.team07application.AppDatabase
 import com.example.team07application.relational.bill.TenantWithTenantBills
 import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
 import com.example.team07application.utilitybills.BillFilter
 import com.example.team07application.utilitybills.BillSort
 import com.example.team07application.utilitybills.BillsState
+import com.example.team07application.tenantbills.data.TenantBill
+import com.example.team07application.utilitybills.data.UtilityBill
+import com.mapbox.maps.extension.style.expressions.dsl.generated.id
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 
@@ -29,6 +35,10 @@ class TenantViewModel(app: Application) : AndroidViewModel(app) {
 
     var tenantsState by mutableStateOf(TenantsState())
         private set
+    var tenantWithProperty = mutableStateOf<Map<Long, String?>>(emptyMap())
+        private set
+    var tenantWithOverdueBills = mutableStateOf<Map<Long, List<String?>>>(emptyMap())
+    var tenantWithUpcomingBills = mutableStateOf<Map<Long, List<String?>>>(emptyMap())
 
     private var allTenants: List<TenantWithTenantBills> = emptyList()
 
@@ -48,6 +58,7 @@ class TenantViewModel(app: Application) : AndroidViewModel(app) {
             allTenants = tenantDao.getTenantsWithBills()
             updateTenantsState()
         }
+
     }
 
     fun onSearch(query: String) {
@@ -99,6 +110,12 @@ class TenantViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
 
+        filtered.forEach{(tenant, twb) ->
+            if(twb.isNotEmpty()) {
+                getProperty(twb[0].billId, tenant.id)
+            }
+        }
+
         tenantsState = TenantsState(
             filteredTenants = filtered,
             isLoading = false
@@ -117,6 +134,28 @@ class TenantViewModel(app: Application) : AndroidViewModel(app) {
             val dueDate = tenantBill.dueDate
             !tenantBill.isPaid && dueDate != null && dueDate.atZone(zoneId).toLocalDate()
                 .isAfter(today)
+        }
+    }
+
+    fun loadUtilityType(tenantBills: List<TenantBill>, tenantId: Long, billType: String) {
+        val types = mutableListOf<String?>()
+        viewModelScope.launch {
+            tenantBills.forEach { bill ->
+                val type = tenantDao.getUtilityTypeFromBillId(bill.billId)
+                types.add(type)
+            }
+            if(billType == "Overdue")
+                tenantWithOverdueBills.value += (tenantId to types)
+            else
+                tenantWithUpcomingBills.value += (tenantId to types)
+
+        }
+    }
+
+    fun getProperty(billId: Long, tenantId: Long){
+        viewModelScope.launch{
+            val prop = tenantDao.getTenantWithPropertyFromTenantId(billId)
+            tenantWithProperty.value += (tenantId to prop)
         }
     }
 
