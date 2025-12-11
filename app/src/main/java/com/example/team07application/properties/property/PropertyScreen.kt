@@ -69,6 +69,8 @@ import com.example.team07application.tenant.data.Tenant
 
 import com.example.team07application.properties.components.SelectImage
 import com.example.team07application.properties.components.UriImage
+import com.example.team07application.map.MapPinPicker
+import androidx.compose.foundation.shape.RoundedCornerShape
 
 @Composable
 fun PropertyScreen(
@@ -281,37 +283,35 @@ fun PropertyDetails(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
 
-        if (isEditing) {
-            Card {
-                Column(Modifier.padding(16.dp).fillMaxWidth()) {
-                    PropertyAddress(property, onUpdateProperty)
-                }
-            }
-        }
-
         Card {
-            Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .height(180.dp)
-                    .padding(16.dp)
-                    .fillMaxWidth()
-            ) {
-                PropertyInfo(
-                    property = property,
-                    onUpdateProperty = onUpdateProperty,
-                    modifier = Modifier.weight(0.4f),
-                    isEditing = isEditing,
-                    propertyViewModel = propertyViewModel
-
-                )
-                Spacer(modifier = Modifier.width(16.dp))
-                PropertyPicture(
-                    property = property,
-                    modifier = Modifier.weight(0.6f),
-                    onUpdateProperty = onUpdateProperty,
-                    isEditing = isEditing
-                )
+            Column(Modifier.padding(16.dp).fillMaxWidth()) {
+                if (isEditing) Title("Property Details")
+                Row(
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .height(180.dp)
+                        .fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.weight(0.4f).fillMaxHeight(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (isEditing) {
+                            PropertyAddress(property, onUpdateProperty)
+                            PropertyPostcode(property, onUpdateProperty, true, showTitle = false)
+                        } else {
+                            PropertyPostcode(property, onUpdateProperty, false, showTitle = true)
+                            DirectionsButton(property, LocalContext.current, propertyViewModel,false)
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(16.dp))
+                    PropertyPicture(
+                        property = property,
+                        modifier = Modifier.weight(0.6f),
+                        onUpdateProperty = onUpdateProperty,
+                        isEditing = isEditing
+                    )
+                }
             }
         }
         EditGeolocation(property, onUpdateProperty, isEditing)
@@ -338,26 +338,6 @@ fun PropertyAddress(
         text = property.address,
         onChange = { onUpdateProperty(property.copy(address = it)) }
     )
-}
-
-@Composable
-fun PropertyInfo(
-    property: Property,
-    onUpdateProperty: (Property) -> Unit,
-    propertyViewModel: PropertyViewModel,
-    modifier: Modifier = Modifier,
-    isEditing: Boolean
-) {
-    val context = LocalContext.current
-    Column(
-        modifier = modifier.fillMaxHeight(),
-        verticalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Column {
-            PropertyPostcode(property, onUpdateProperty, isEditing)
-        }
-        DirectionsButton(property, context, propertyViewModel, isEditing)
-    }
 }
 
 @Composable
@@ -422,14 +402,14 @@ fun PropertyPicture(
                     uri = uri,
                     contentDescription = "Property picture",
                     modifier = Modifier.fillMaxHeight()
-                        .clip(MaterialTheme.shapes.medium)
+                        .clip(RoundedCornerShape(8.dp))
                 )
             } else {
                 Image(
                     painter = painterResource(id = R.drawable.property_picture_placeholder),
                     contentDescription = "Property picture",
                     modifier = Modifier.fillMaxHeight()
-                        .clip(MaterialTheme.shapes.medium)
+                        .clip(RoundedCornerShape(8.dp))
                 )
             }
         }
@@ -457,9 +437,10 @@ fun NoMapDataAlert(onDismiss: () -> Unit) {
 fun PropertyPostcode(
     property: Property,
     onUpdateProperty: (Property) -> Unit,
-    isEditing: Boolean
+    isEditing: Boolean,
+    showTitle: Boolean = true
 ) {
-    Title("Postcode")
+    if (showTitle) Title("Postcode")
     if (isEditing) {
         TextInput(
             label = "Postcode",
@@ -477,36 +458,97 @@ fun EditGeolocation(
     onUpdateProperty: (Property) -> Unit,
     isEditing: Boolean
 ) {
-    if (isEditing) {
-        var latText by remember { mutableStateOf(property.latitude?.toString() ?: "") }
-        var lonText by remember { mutableStateOf(property.longitude?.toString() ?: "") }
+    if (!isEditing) return
 
-        Card {
-            Column(Modifier.padding(16.dp).fillMaxWidth()) {
-                TextInput(
-                    label = "Property Latitude",
-                    text = latText,
-                    onChange = {
-                        latText = it
-                        val value = it.toDoubleOrNull()
-                        if (value != null) {
-                            onUpdateProperty(property.copy(latitude = value))
+    var latText by remember { mutableStateOf(property.latitude?.toString() ?: "") }
+    var lonText by remember { mutableStateOf(property.longitude?.toString() ?: "") }
+    var showMapPicker by remember { mutableStateOf(false) }
+
+    LaunchedEffect(property.latitude, property.longitude) {
+        latText = property.latitude?.toString() ?: ""
+        lonText = property.longitude?.toString() ?: ""
+    }
+
+    Card {
+        Column(Modifier.padding(16.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Title("Property Geolocation")
+
+            // Manual entry
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = latText,
+                    onValueChange = { v ->
+                        latText = v
+                        val parsed = v.toDoubleOrNull()
+                        if (parsed != null) {
+                            onUpdateProperty(property.copy(latitude = parsed))
+                        } else if (v.isBlank()) {
+                            onUpdateProperty(property.copy(latitude = null))
                         }
-                    }
+                    },
+                    label = { Text("Latitude") },
+                    modifier = Modifier.weight(1f)
                 )
-                TextInput(
-                    label = "Property Longitude",
-                    text = lonText,
-                    onChange = {
-                        lonText = it
-                        val value = it.toDoubleOrNull()
-                        if (value != null) {
-                            onUpdateProperty(property.copy(longitude = value))
+
+                OutlinedTextField(
+                    value = lonText,
+                    onValueChange = { v ->
+                        lonText = v
+                        val parsed = v.toDoubleOrNull()
+                        if (parsed != null) {
+                            onUpdateProperty(property.copy(longitude = parsed))
+                        } else if (v.isBlank()) {
+                            onUpdateProperty(property.copy(longitude = null))
                         }
-                    }
+                    },
+                    label = { Text("Longitude") },
+                    modifier = Modifier.weight(1f)
                 )
             }
+
+            // Map picker entry
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Button(onClick = { showMapPicker = true }) {
+                    Icon(imageVector = Icons.Filled.LocationOn, contentDescription = "Pick on map")
+                    Spacer(Modifier.width(8.dp))
+                    Text("Pick on map")
+                }
+
+                TextButton(onClick = {
+                    latText = ""
+                    lonText = ""
+                    onUpdateProperty(property.copy(latitude = null, longitude = null))
+                }) {
+                    Text("Clear")
+                }
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                val latValid = latText.isBlank() || latText.toDoubleOrNull() != null
+                val lonValid = lonText.isBlank() || lonText.toDoubleOrNull() != null
+                if (!latValid || !lonValid) {
+                    Text("Invalid coordinates", color = MaterialTheme.colorScheme.error)
+                }
+            }
         }
+    }
+
+    if (showMapPicker) {
+        // initialise at existing coordinates or fallback to city centre coordinates
+        val initialLat = property.latitude ?: 53.38049489879234
+        val initialLon = property.longitude ?: -1.4722631736198848
+
+        MapPinPicker(
+            initialLatitude = initialLat,
+            initialLongitude = initialLon,
+            onLocationSelected = { latitude, longitude ->
+                latText = latitude.toString()
+                lonText = longitude.toString()
+                onUpdateProperty(property.copy(latitude = latitude, longitude = longitude))
+                showMapPicker = false
+            },
+            onDismiss = { showMapPicker = false }
+        )
     }
 }
 
@@ -518,40 +560,18 @@ fun PropertyAccessInstructions(
 ) {
     val accessInstructions = property.accessInstructions
     if (accessInstructions.isNullOrBlank() && !isEditing) return
+
     Card {
         Column(Modifier.padding(16.dp).fillMaxWidth()) {
             Title("Property Access Instructions")
-            if (!accessInstructions.isNullOrBlank()) {
-                if (isEditing) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(
-                            onClick = { onUpdateProperty(property.copy(accessInstructions = "")) }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Clear,
-                                contentDescription = "Remove Access Instructions",
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                        TextInput(
-                            label = "Access Instructions",
-                            text = property.accessInstructions,
-                            onChange = { onUpdateProperty(property.copy(accessInstructions = it)) }
-                        )
-                    }
-                } else {
-                    Text(property.accessInstructions)
-                }
-            }
-
-            if (accessInstructions.isNullOrBlank() && isEditing) {
-                Button(
-                    onClick = { onUpdateProperty(property.copy(accessInstructions = "New instruction")) }
-                ) {
-                    Text("Add Access Instruction")
-                }
+            if (isEditing) {
+                TextInput(
+                    label = "Access Instructions",
+                    text = accessInstructions ?: "",
+                    onChange = { onUpdateProperty(property.copy(accessInstructions = it.ifBlank { null })) }
+                )
+            } else {
+                Text(accessInstructions!!)
             }
         }
     }
