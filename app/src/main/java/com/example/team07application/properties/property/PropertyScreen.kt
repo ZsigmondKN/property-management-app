@@ -15,9 +15,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
@@ -96,7 +99,7 @@ fun PropertyScreen(
         Box(modifier = modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
                     .background(MaterialTheme.colorScheme.background)
             ) {
                 PropertyDetails(
@@ -156,18 +159,18 @@ fun PropertyDetails(
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier
-                    .height(190.dp)
+                    .height(180.dp)
                     .padding(16.dp)
                     .fillMaxWidth()
             ) {
                 PropertyInfo(
                     property = property,
                     onUpdateProperty = onUpdateProperty,
-                    modifier = Modifier.weight(0.35f),
+                    modifier = Modifier.weight(0.4f),
                     isEditing = isEditing
                 )
                 Spacer(modifier = Modifier.width(16.dp))
-                PropertyPicture(modifier = Modifier.weight(0.65f))
+                PropertyPicture(modifier = Modifier.weight(0.6f))
             }
         }
 
@@ -209,9 +212,11 @@ fun PropertyInfo(
             content = {
                 Icon(
                     imageVector = Icons.Filled.LocationOn,
-                    contentDescription = "Location"
+                    modifier = Modifier.size(18.dp),
+                    contentDescription = "Directions to Property"
                 )
-                Text("Map")
+                Spacer(modifier = Modifier.width(2.dp))
+                Text("Directions")
             }
         )
     }
@@ -266,20 +271,20 @@ fun PropertyAccessInstructions(
                         Row(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            IconButton(
+                                onClick = { onUpdateProperty(property.copy(accessInstructions = "")) }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Clear,
+                                    contentDescription = "Remove Access Instructions",
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
                             TextInput(
                                 label = "Access Instructions",
                                 text = property.accessInstructions,
                                 onChange = { onUpdateProperty(property.copy(accessInstructions = it)) }
                             )
-                            IconButton(
-                                onClick = { onUpdateProperty(property.copy(accessInstructions = "")) }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Delete,
-                                    contentDescription = "Delete Access Instructions",
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
                         }
                     } else {
                         Text(property.accessInstructions)
@@ -317,20 +322,20 @@ fun PropertyTenantsList(
                     Row(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        IconButton(
+                            onClick = { onRemoveTenant(index) }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Clear,
+                                contentDescription = "Remove Tenant",
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
                         TextInput(
                             label = "Tenant ${index + 1}",
                             text = tenant.name,
                             onChange = { onUpdateTenant(index, tenant.copy(name = it)) }
                         )
-                        IconButton(
-                            onClick = { onRemoveTenant(index) }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = "Delete Tenant",
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
                     }
                 } else {
                     Text(tenant.name)
