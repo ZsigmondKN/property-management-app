@@ -49,21 +49,33 @@ class DatabaseSeeder {
 
         // Create a bill for property1 using the supplier's id
         val bill1 = UtilityBill(id = 1, propertyId = 1, amount = 120.0, utilitySupplierId = 1, issueDate = Instant.parse("2025-11-01T00:00:00Z"), remindMeDate = Instant.parse("2025-11-15T00:00:00Z"), imageAttachmentPath = null)
+        val bill2 = UtilityBill(id = 2, propertyId = 1, amount = 350.0, utilitySupplierId = 2, issueDate = Instant.parse("2025-11-01T00:00:00Z"), remindMeDate = Instant.parse("2025-11-15T00:00:00Z"), imageAttachmentPath = null)
+        val bill3 = UtilityBill(id = 3, propertyId = 2, amount = 100.0, utilitySupplierId = 3, issueDate = Instant.parse("2025-11-01T00:00:00Z"), remindMeDate = Instant.parse("2025-11-15T00:00:00Z"), imageAttachmentPath = null)
         billDao.insert(bill1)
+        billDao.insert(bill2)
+        billDao.insert(bill3)
 
         // Add supplier to property1
         propertyDao.addUtilitySupplierToProperty(PropertyUtilitySupplierCrossRef(propertyId = 1, utilitySupplierId = 1))
+        propertyDao.addUtilitySupplierToProperty(PropertyUtilitySupplierCrossRef(propertyId = 1, utilitySupplierId = 2))
+        propertyDao.addUtilitySupplierToProperty(PropertyUtilitySupplierCrossRef(propertyId = 2, utilitySupplierId = 3))
 
         // Associate tenants to property1
         propertyDao.addTenantToProperty(PropertyTenantCrossRef(propertyId = 1, tenantId = 1))
         propertyDao.addTenantToProperty(PropertyTenantCrossRef(propertyId = 1, tenantId = 2))
+        propertyDao.addTenantToProperty(PropertyTenantCrossRef(propertyId = 2, tenantId = 3))
 
         // Associate bill1 to property1
         propertyDao.addBillToProperty(PropertyUtilityBillCrossRef(propertyId = 1, billId = 1))
+        propertyDao.addBillToProperty(PropertyUtilityBillCrossRef(propertyId = 1, billId = 2))
+        propertyDao.addBillToProperty(PropertyUtilityBillCrossRef(propertyId = 2, billId = 3))
 
         // Associate tenants to the bill (with amounts)
         billDao.addTenantToBill(TenantBill(tenantId = 1, billId = 1, amount = 60.0, datePaid = null, isPaid = false, dueDate = Instant.parse("2025-12-14T00:00:00Z")))
-        billDao.addTenantToBill(TenantBill(tenantId = 2, billId = 1, amount = 60.0, datePaid = null, isPaid = false, dueDate = Instant.parse("2025-11-23T00:00:00Z")))
+        billDao.addTenantToBill(TenantBill(tenantId = 1, billId = 2, amount = 175.0, datePaid = null, isPaid = false, dueDate = Instant.parse("2025-12-23T00:00:00Z")))
+        billDao.addTenantToBill(TenantBill(tenantId = 2, billId = 1, amount = 60.0, datePaid = null, isPaid = false, dueDate = Instant.parse("2025-12-14T00:00:00Z")))
+        billDao.addTenantToBill(TenantBill(tenantId = 2, billId = 2, amount = 175.0, datePaid = null, isPaid = false, dueDate = Instant.parse("2025-12-23T00:00:00Z")))
+        billDao.addTenantToBill(TenantBill(tenantId = 3, billId = 3, amount = 100.0, datePaid = null, isPaid = false, dueDate = Instant.parse("2025-11-15T00:00:00Z")))
 
     }
 }
