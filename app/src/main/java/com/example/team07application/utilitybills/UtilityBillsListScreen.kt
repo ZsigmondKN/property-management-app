@@ -1,5 +1,6 @@
 package com.example.team07application.utilitybills
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,7 +18,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.team07application.LocalNavigator
 import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
+import com.example.team07application.utilitybills.utilitybill.IndividualUtilityBillScreen
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -35,6 +38,7 @@ fun UtilityBillsListScreen(
     val searchQuery = viewModel.searchQuery
     val currentFilter = viewModel.currentFilter
     val currentSort = viewModel.currentSort
+    val navigator = LocalNavigator.current
 
     Column(
         modifier = Modifier
@@ -48,7 +52,18 @@ fun UtilityBillsListScreen(
             currentFilter = currentFilter,
             onFilterChange = { viewModel.onFilter(it) },
             currentSort = currentSort,
-            onSortChange = { viewModel.onSort(it) }
+            onSortChange = { viewModel.onSort(it) },
+            onBillClick = { billWithTenants ->
+                navigator.to(
+                    billWithTenants.utilitySupplier.name + " Bill",
+                    content = {padding ->
+                        IndividualUtilityBillScreen(
+                            billWithTenants = billWithTenants,
+                            innerPadding = padding
+                        )
+                    }
+                )
+            }
         )
     }
 }
@@ -61,7 +76,8 @@ fun BillsListSection(
     currentFilter: BillFilter,
     onFilterChange: (BillFilter) -> Unit,
     currentSort: BillSort,
-    onSortChange: (BillSort) -> Unit
+    onSortChange: (BillSort) -> Unit,
+    onBillClick: (UtilityBillWithTenantsBills) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
 
@@ -135,14 +151,17 @@ fun BillsListSection(
             modifier = Modifier.fillMaxWidth()
         ) {
             items(bills) { bill ->
-                BillCard(bill)
+                BillCard(bill, onClick = {onBillClick(bill)})
             }
         }
     }
 }
 
 @Composable
-fun BillCard(billWithTenants: UtilityBillWithTenantsBills) {
+fun BillCard(
+    billWithTenants: UtilityBillWithTenantsBills,
+    onClick: () -> Unit
+) {
     val bill = billWithTenants.bill
     val supplier = billWithTenants.utilitySupplier
     val isPaid = billWithTenants.isPaid
@@ -202,6 +221,7 @@ fun BillCard(billWithTenants: UtilityBillWithTenantsBills) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp)
+            .clickable { onClick() }
     ) {
         Row(
             modifier = Modifier.padding(vertical = 12.dp, horizontal = 16.dp),

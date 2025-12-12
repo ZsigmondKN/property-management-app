@@ -9,15 +9,21 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.team07application.AppDatabase
 import com.example.team07application.properties.data.Property
+import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
 import com.example.team07application.relational.property.PropertyTenantCrossRef
+import com.example.team07application.relational.property.PropertyUtilitySupplierCrossRef
 import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
 import com.example.team07application.tenant.data.Tenant
+import com.example.team07application.utilitybills.BillsState
+import com.example.team07application.utilitysuppliers.data.UtilitySupplier
 import kotlinx.coroutines.launch
 
 class PropertyViewModel(app: Application) : AndroidViewModel(app) {
     private val database = AppDatabase.getDatabase(app.applicationContext)
     private val propertyDao = database.propertyDao()
     private val tenantDao = database.tenantDao()
+    private val supplierDao = database.utilitySupplierDao()
+    private val utilityBillDao = database.billDao()
     var propertyDetails  by mutableStateOf<PropertyWithTenantsUtilityBillsAndSuppliers?>(null)
         private set
     var isEditing by mutableStateOf(false)
@@ -30,11 +36,15 @@ class PropertyViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var editableTenants by mutableStateOf<List<Tenant>>(emptyList())
         private set
-
+    var editableSuppliers by mutableStateOf<List<UtilitySupplier>>(emptyList())
+        private set
+    var propertyBills by mutableStateOf<List<UtilityBillWithTenantsBills>>(emptyList())
+        private set
     private fun resetEditableState() {
         propertyDetails?.let { details ->
             editableProperty = details.property.copy()
             editableTenants = details.tenants.map { it.copy() }
+            editableSuppliers = details.utilitySuppliers.map { it.copy() }
         }
     }
 
@@ -61,6 +71,18 @@ class PropertyViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun updateEditableSuppliers(index: Int, updated: UtilitySupplier) {
+        editableSuppliers = editableSuppliers.toMutableList().apply {
+            set(index, updated)
+        }
+    }
+
+    fun removeEditableSuppliers(index: Int) {
+        editableSuppliers = editableSuppliers.toMutableList().apply {
+            removeAt(index)
+        }
+    }
+
     fun removeEditableTenant(index: Int) {
         editableTenants = editableTenants.toMutableList().apply {
             removeAt(index)
@@ -78,8 +100,18 @@ class PropertyViewModel(app: Application) : AndroidViewModel(app) {
         return index to editableTenants[index]
     }
 
+    fun addEditableSupplier(): Pair<Int, UtilitySupplier> {
+        val newSupplier = UtilitySupplier(name = "", utilityType = "")
+        editableSuppliers = editableSuppliers.toMutableList().apply {
+            add(newSupplier)
+        }
+        val index = (editableSuppliers.size -1)
+        return index to editableSuppliers[index]
+    }
+
     suspend fun loadPropertyDetails(propertyId: Long) {
             propertyDetails  = propertyDao.getPropertyWithTenantsUtilityBillsAndSuppliers(propertyId)
+            propertyBills = utilityBillDao.getPropertyBillsWithTenants(propertyId)
             resetEditableState()
     }
 
@@ -111,11 +143,34 @@ class PropertyViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun syncAll(propertyId: Long, newProperty: Property, newTenantList: List<Tenant>) {
+    suspend fun syncSupplierList(propertyId: Long, newSupplierList: List<UtilitySupplier>) {
+        val originalSuppliers = propertyDetails?.utilitySuppliers ?: emptyList()
+        val newSupplierIds = newSupplierList.map { it.id }
+        val originalSupplierIds = originalSuppliers.map { it.id }
+
+        originalSuppliers.forEach { oldSupplier ->
+            if (oldSupplier.id !in newSupplierIds) {
+                supplierDao.deleteSupplier(oldSupplier.id)
+            }
+        }
+
+        newSupplierList.forEach { newSupplier ->
+            if (newSupplier.id in originalSupplierIds) {
+                val originalSupplier = originalSuppliers.find { it.id == newSupplier.id  }
+                if (originalSupplier != newSupplier) { supplierDao.updateSupplier(newSupplier) }
+            } else {
+                val supplierId = supplierDao.insert(UtilitySupplier(name = newSupplier.name, utilityType = newSupplier.utilityType))
+                propertyDao.addUtilitySupplierToProperty(PropertyUtilitySupplierCrossRef(propertyId, supplierId))
+            }
+        }
+    }
+
+    fun syncAll(propertyId: Long, newProperty: Property, newTenantList: List<Tenant>, newSupplierList: List<UtilitySupplier>) {
         viewModelScope.launch {
             try {
                 syncProperty(newProperty)
                 syncTenantList(propertyId, newTenantList)
+                syncSupplierList(propertyId, newSupplierList)
                 loadPropertyDetails(propertyId)
                 isEditing = false
             } catch (e: Exception) {

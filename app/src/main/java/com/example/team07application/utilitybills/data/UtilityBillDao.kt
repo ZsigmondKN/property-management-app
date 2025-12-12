@@ -6,6 +6,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
 import com.example.team07application.tenantbills.data.TenantBill
+import java.time.Instant
 
 @Dao
 interface UtilityBillDao {
@@ -59,4 +60,35 @@ interface UtilityBillDao {
         END AS result;
     """)
     suspend fun isBillPaid(id: Long): Boolean
+
+    @Query("""
+        UPDATE tenant_bills
+        SET isPaid = :isPaid,
+            datePaid = :datePaid
+        WHERE billId = :billId AND tenantId = :tenantId
+    """)
+    suspend fun updateTenantPaidStatus(billId: Long, tenantId: Long, isPaid: Boolean, datePaid: Instant?)
+
+    @Query("UPDATE utility_bills SET amount = :amount WHERE id = :billId")
+    suspend fun updateBillAmount(billId: Long, amount: Double)
+
+    @Query("UPDATE utility_bills SET utilitySupplierId = :supplierId WHERE id = :billId")
+    suspend fun updateSupplier(billId: Long, supplierId: Long)
+
+    @Query("UPDATE utility_bills SET remindMeDate = :remindMeDate WHERE id = :billId")
+    suspend fun updateRemindMeDate(
+        billId: Long,
+        remindMeDate: Instant?
+    )
+
+    @Query("UPDATE utility_bills SET imageAttachmentPath = :imagePath WHERE id = :billId")
+    suspend fun updateImageAttachmentPath(
+        billId: Long,
+        imagePath: String?
+    )
+    @Query("DELETE FROM tenant_bills WHERE billId = :billId")
+    suspend fun deleteTenantBillsForBill(billId: Long)
+
+    @Query("DELETE From utility_bills WHERE id = :billId")
+    suspend fun deleteBill(billId: Long)
 }
