@@ -2,6 +2,7 @@ package com.example.team07application.utilitybills
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -284,6 +285,13 @@ fun BillCard(
                     containerColor = containerColor,
                     contentColor = contentColor
                 )
+            }
+
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Icon(imageVector = Icons.Default.ChevronRight, contentDescription = "Next")
             }
         }
     }

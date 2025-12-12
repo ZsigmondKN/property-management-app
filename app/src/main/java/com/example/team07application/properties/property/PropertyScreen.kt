@@ -72,12 +72,14 @@ import com.example.team07application.properties.components.SelectImage
 import com.example.team07application.properties.components.UriImage
 import com.example.team07application.map.MapPinPicker
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Divider
 import androidx.compose.material3.Surface
 import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
 import com.example.team07application.utilitybills.utilitybill.IndividualUtilityBillScreen
@@ -404,19 +406,16 @@ fun PropertyDetails(
             suppliersMarkedForDeletion = suppliersMarkedForDeletion
             )
         if (billList.isNotEmpty()) {
-            Card {
-                Column(
-                    modifier = Modifier
-                        .padding(16.dp)
-                        .fillMaxWidth()
-                ) {
-                    Title("Utility Bills")
-                    billList.forEach { bill ->
-                        PropertyUtilityBill(
-                            bill,
-                            onUtilityBillClick = onUtilityBillClick
-                        )
-                    }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+            ) {
+                Title("Utility Bills")
+                billList.forEach { bill ->
+                    PropertyUtilityBill(
+                        bill,
+                        onUtilityBillClick = onUtilityBillClick
+                    )
                 }
             }
         }
@@ -1053,6 +1052,11 @@ fun PropertyUtilityBill(
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 8.dp)
+                )
+
+                Icon(
+                    imageVector = Icons.Filled.ChevronRight,
+                    contentDescription = "Next",
                 )
             }
         }
