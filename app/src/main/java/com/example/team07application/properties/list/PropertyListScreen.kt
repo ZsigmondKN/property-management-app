@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.location.Location
 import android.net.Uri
-import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -14,7 +13,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Divider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -24,7 +31,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.team07application.AppDatabase
 import com.example.team07application.LocalLocationViewModel
@@ -35,20 +41,16 @@ import com.example.team07application.properties.property.PropertyScreen
 import com.example.team07application.properties.property.PropertyViewModel
 import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
 import com.example.team07application.location.LatLon
-import com.example.team07application.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
-
-private const val LOG_TAG = "PropertyListDebug"
+import kotlinx.coroutines.withContext
 
 @Composable
 fun PropertyListScreen(modifier: Modifier = Modifier) {
     val navigator = LocalNavigator.current
     val context = LocalContext.current
     val uiScope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
 
     val locationViewModel = LocalLocationViewModel.current
     val userLatLon by locationViewModel.latLon.collectAsState(initial = null)
@@ -57,14 +59,10 @@ fun PropertyListScreen(modifier: Modifier = Modifier) {
     val properties by listVm.propertyWithTenantsUtilityBillsAndSuppliers
     val loading by listVm.loading
 
-    // Initial and location-driven refresh
     LaunchedEffect(Unit) { listVm.refreshProperties(userLatLon) }
     LaunchedEffect(userLatLon) { listVm.refreshProperties(userLatLon) }
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
-    ) { innerPadding ->
+    Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
             if (loading) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -75,15 +73,13 @@ fun PropertyListScreen(modifier: Modifier = Modifier) {
                     propertiesWithTenants = properties,
                     userLatLon = userLatLon,
                     onPropertyClick = { pwt ->
-                        Log.d(LOG_TAG, "Property clicked: id=${pwt.property.id}")
                         navigator.to(
                             pwt.property.address,
                             content = { padding ->
                                 val propertyVm: PropertyViewModel = viewModel()
                                 PropertyScreen(
-                                    propertyWithTenantsUtilityBillsAndSuppliers = pwt,
-                                    propertyViewModel = propertyVm,
                                     propertyId = pwt.property.id,
+                                    propertyViewModel = propertyVm,
                                     modifier = Modifier.padding(padding)
                                 )
                             }
@@ -93,62 +89,30 @@ fun PropertyListScreen(modifier: Modifier = Modifier) {
                 )
             }
 
-            // Add property button (+)
             Button(
                 onClick = {
-                    Log.d(LOG_TAG, "Add FAB clicked - about to navigator.to Add Property")
                     navigator.to(
                         "Add Property",
                         content = { padding ->
-                            Log.d(LOG_TAG, "navigator.to content lambda invoked for Add Property")
                             AddPropertyPage(
                                 modifier = Modifier.padding(padding),
-                                onDismiss = {
-                                    Log.d(LOG_TAG, "AddPropertyPage onDismiss called -> navigator.pop()")
-                                    navigator.pop()
-                                },
+                                onDismiss = { navigator.pop() },
                                 onAdd = { property ->
-                                    Log.d(LOG_TAG, "onAdd lambda invoked (synchronous) with property: $property")
-
-                                    // Launch a coroutine on IO to call the suspend DAO insert
                                     CoroutineScope(Dispatchers.IO).launch {
                                         try {
-                                            Log.d(LOG_TAG, "IO coroutine: starting DAO.insert(...)")
                                             AppDatabase.getDatabase(context).propertyDao().insert(property)
-                                            Log.d(LOG_TAG, "IO coroutine: DAO.insert completed")
-
-                                            // Read back all properties to confirm insert and generated id
+                                            // optional verification read
                                             val all = AppDatabase.getDatabase(context).propertyDao().getAllProperties()
-                                            Log.d(LOG_TAG, "IO coroutine: DB now has ${all.size} properties; last id=${all.lastOrNull()?.id}")
-
-                                            CoroutineScope(Dispatchers.Main).launch {
-                                                try {
-                                                    Log.d(LOG_TAG, "Main coroutine: calling listVm.refreshProperties(...)")
-                                                    listVm.refreshProperties(userLatLon)
-                                                    Log.d(LOG_TAG, "Main coroutine: refresh requested")
-
-                                                    Log.d(LOG_TAG, "Main coroutine: popping navigator now")
-                                                    navigator.pop()
-
-                                                    CoroutineScope(Dispatchers.Main).launch {
-                                                        try {
-                                                            snackbarHostState.showSnackbar("Property added")
-                                                            Log.d(LOG_TAG, "Main coroutine: snackbar shown")
-                                                        } catch (t: Throwable) {
-                                                            Log.e(LOG_TAG, "Main coroutine: snackbar error", t)
-                                                        }
-                                                    }
-                                                } catch (t: Throwable) {
-                                                    Log.e(LOG_TAG, "Main coroutine: error during refresh/pop", t)
-                                                    CoroutineScope(Dispatchers.Main).launch {
-                                                        snackbarHostState.showSnackbar("Failed to refresh after insert: ${t.message ?: "unknown"}")
-                                                    }
-                                                }
+                                            // request refresh and navigate back on main thread
+                                            uiScope.launch {
+                                                listVm.refreshProperties(userLatLon)
+                                                navigator.pop()
                                             }
-                                        } catch (t: Throwable) {
-                                            Log.e(LOG_TAG, "IO coroutine: error inserting property", t)
-                                            CoroutineScope(Dispatchers.Main).launch {
-                                                snackbarHostState.showSnackbar("Failed to add property: ${t.message ?: "unknown"}")
+                                        } catch (_: Throwable) {
+                                            uiScope.launch {
+                                                // best-effort: refresh and pop even on error
+                                                listVm.refreshProperties(userLatLon)
+                                                navigator.pop()
                                             }
                                         }
                                     }
@@ -162,10 +126,7 @@ fun PropertyListScreen(modifier: Modifier = Modifier) {
                     .padding(16.dp)
                     .size(48.dp),
                 shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                ),
+                colors = ButtonDefaults.buttonColors(),
                 contentPadding = PaddingValues(0.dp)
             ) {
                 Icon(imageVector = Icons.Default.Add, contentDescription = "Add")
@@ -186,86 +147,48 @@ fun PropertiesList(
             item { Text(text = "No properties found", modifier = Modifier.padding(16.dp)) }
         } else {
             items(propertiesWithTenants) { pwt ->
-                // Each row: fixed image column on the left, content column on the right
                 Button(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    contentPadding = PaddingValues(0.dp),
-                    shape = RoundedCornerShape(12.dp),
+                        .padding(20.dp, 10.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    shape = RoundedCornerShape(16.dp),
                     onClick = { onPropertyClick(pwt) },
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // Left image column (fixed size)
-                        val imageSize = 72.dp
-                        val imageModifier = Modifier
-                            .size(imageSize)
-                            .clip(RoundedCornerShape(8.dp))
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        val distanceText = distanceTextFor(pwt, userLatLon)
+                        Text(
+                            text = distanceText,
+                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        )
 
-                        if (!pwt.property.imagePath.isNullOrBlank()) {
-                            UriImage(
-                                uri = Uri.parse(pwt.property.imagePath),
-                                modifier = imageModifier,
-                                contentDescription = "Property image"
-                            )
+                        Text(
+                            text = pwt.property.address,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        Text(
+                            text = "Postcode: ${pwt.property.postcode}",
+                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+
+                        if (pwt.tenants.isEmpty()) {
+                            Text(text = "No tenants", modifier = Modifier.padding(top = 4.dp))
                         } else {
-                            Image(
-                                painter = painterResource(id = R.drawable.property_picture_01),
-                                contentDescription = "Placeholder property image",
-                                modifier = imageModifier
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.width(12.dp))
-
-                        // Right content column
-                        Column(modifier = Modifier.weight(1f)) {
-                            // Distance
-                            Text(
-                                text = distanceTextFor(pwt, userLatLon),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-
-                            Spacer(modifier = Modifier.height(4.dp))
-
-                            // Address
-                            Text(
-                                text = pwt.property.address,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-
-                            Spacer(modifier = Modifier.height(6.dp))
-
-                            // Postcode
-                            Text(
-                                text = "Postcode: ${pwt.property.postcode}",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-
-                            Spacer(modifier = Modifier.height(6.dp))
-
-                            // Tenants
-                            if (pwt.tenants.isEmpty()) {
-                                Text(text = "No tenants", style = MaterialTheme.typography.bodySmall)
-                            } else {
-                                pwt.tenants.forEach { tenant ->
-                                    Text(
-                                        text = "- ${tenant.name}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        modifier = Modifier.padding(start = 4.dp, top = 2.dp)
-                                    )
-                                }
+                            pwt.tenants.forEach { tenant ->
+                                Text(
+                                    text = "- ${tenant.name}",
+                                    modifier = Modifier.padding(start = 8.dp, top = 2.dp)
+                                )
                             }
                         }
                     }
                 }
+                Divider(modifier = Modifier.padding(vertical = 8.dp))
             }
         }
     }
@@ -340,7 +263,7 @@ fun AddPropertyPage(
                 }
                 Text(
                     text = imagePath?.let { Uri.parse(it).lastPathSegment ?: it } ?: "No image selected",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -370,10 +293,7 @@ fun AddPropertyPage(
             Spacer(modifier = Modifier.weight(1f))
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = {
-                    Log.d(LOG_TAG, "AddPropertyPage Cancel pressed -> calling onDismiss")
-                    onDismiss()
-                }, modifier = Modifier.weight(1f)) {
+                OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
                     Text("Cancel")
                 }
                 Button(onClick = {
@@ -389,8 +309,6 @@ fun AddPropertyPage(
                         longitude = longitude,
                         latitude = latitude
                     )
-
-                    Log.d(LOG_TAG, "Add button pressed in AddPropertyPage; calling onAdd(...)")
                     onAdd(property)
                 }, modifier = Modifier.weight(1f)) {
                     Text("Add")
@@ -399,7 +317,7 @@ fun AddPropertyPage(
 
             validationError?.let {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(text = it, color = MaterialTheme.colorScheme.error)
+                Text(text = it, color = androidx.compose.material3.MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -418,7 +336,6 @@ fun AddPropertyPage(
     }
 }
 
-
 @Composable
 fun UriImage(
     uri: Uri?,
@@ -432,7 +349,7 @@ fun UriImage(
             value = null
             return@produceState
         }
-        value = withContext(kotlinx.coroutines.Dispatchers.IO) {
+        value = withContext(Dispatchers.IO) {
             try {
                 context.contentResolver.openInputStream(uri)?.use { stream ->
                     BitmapFactory.decodeStream(stream)

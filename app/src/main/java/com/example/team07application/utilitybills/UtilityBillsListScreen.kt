@@ -20,9 +20,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import com.example.team07application.LocalNavigator
-import com.example.team07application.utilitybills.utilitybill.IndividualUtilityBillScreen
-import com.example.team07application.utilitybills.add.AddUtilityBillScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -30,7 +27,6 @@ fun UtilityBillsListScreen(
     innerPadding: PaddingValues,
     viewModel: BillsViewModel = viewModel()
 ) {
-    val navigator = LocalNavigator.current
     LaunchedEffect(Unit) {
         viewModel.loadBills()
     }
@@ -40,7 +36,7 @@ fun UtilityBillsListScreen(
     val currentFilter = viewModel.currentFilter
     val currentSort = viewModel.currentSort
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(innerPadding)
@@ -52,44 +48,8 @@ fun UtilityBillsListScreen(
             currentFilter = currentFilter,
             onFilterChange = { viewModel.onFilter(it) },
             currentSort = currentSort,
-            onSortChange = { viewModel.onSort(it) },
-            onBillClick = { billWithTenants ->
-                navigator.to(
-
-                    billWithTenants.utilitySupplier.name + " Bill",
-                    content = { padding ->
-                        IndividualUtilityBillScreen(
-                            billWithTenants = billWithTenants,
-                            innerPadding = padding
-                        )
-                    }
-                )
-
-            }
+            onSortChange = { viewModel.onSort(it) }
         )
-        Button(
-            onClick = {
-                navigator.to(
-                    "Add Utility Bill",
-                    content = { padding ->
-                        AddUtilityBillScreen(
-                            innerPadding = padding,
-                            prefilledPropertyId = null,
-                            onSaved = { viewModel.loadBills() }
-                        )
-                    }
-                )
-            },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp)
-                .size(48.dp),
-            shape = RoundedCornerShape(8.dp),
-            contentPadding = PaddingValues(0.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Add,
-                contentDescription = "Add") }
     }
 }
 
@@ -101,8 +61,7 @@ fun BillsListSection(
     currentFilter: BillFilter,
     onFilterChange: (BillFilter) -> Unit,
     currentSort: BillSort,
-    onSortChange: (BillSort) -> Unit,
-    onBillClick: (UtilityBillWithTenantsBills) -> Unit
+    onSortChange: (BillSort) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
 
@@ -176,18 +135,14 @@ fun BillsListSection(
             modifier = Modifier.fillMaxWidth()
         ) {
             items(bills) { bill ->
-                BillCard(bill,
-                    onUtilityBillClick = {onBillClick(it)})
+                BillCard(bill)
             }
         }
     }
 }
 
 @Composable
-fun BillCard(
-    billWithTenants: UtilityBillWithTenantsBills,
-    onUtilityBillClick: (UtilityBillWithTenantsBills) -> Unit
-) {
+fun BillCard(billWithTenants: UtilityBillWithTenantsBills) {
     val bill = billWithTenants.bill
     val supplier = billWithTenants.utilitySupplier
     val isPaid = billWithTenants.isPaid
@@ -243,7 +198,6 @@ fun BillCard(
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer
         ),
-        onClick = {onUtilityBillClick(billWithTenants)},
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier
             .fillMaxWidth()
