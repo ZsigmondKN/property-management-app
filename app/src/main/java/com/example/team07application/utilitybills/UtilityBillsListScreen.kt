@@ -24,6 +24,7 @@ import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
 import com.example.team07application.utilitybills.utilitybill.IndividualUtilityBillScreen
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import com.example.team07application.utilitybills.add.AddUtilityBillScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -41,7 +42,7 @@ fun UtilityBillsListScreen(
     val currentSort = viewModel.currentSort
     val navigator = LocalNavigator.current
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .padding(innerPadding)
@@ -66,8 +67,33 @@ fun UtilityBillsListScreen(
                 )
             }
         )
+        Button(
+            onClick = {
+                navigator.to(
+                    "Add Utility Bill",
+                    content = { padding ->
+                        AddUtilityBillScreen(
+                            innerPadding = padding,
+                            prefilledPropertyId = null,
+                            onSaved = { viewModel.loadBills() }
+                        )
+                    }
+                )
+            },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp)
+                .size(48.dp),
+            shape = RoundedCornerShape(8.dp),
+            contentPadding = PaddingValues(0.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = "Add") }
+
     }
 }
+
 
 @Composable
 fun BillsListSection(
@@ -155,6 +181,8 @@ fun BillsListSection(
                 BillCard(bill, onClick = {onBillClick(bill)})
             }
         }
+
+
     }
 }
 
