@@ -80,6 +80,7 @@ import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Surface
 import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
+import com.example.team07application.utilitybills.utilitybill.IndividualUtilityBillScreen
 import com.example.team07application.utilitysuppliers.data.UtilitySupplier
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -207,7 +208,18 @@ fun PropertyScreen(
                     },
 
                     tenantsMarkedForDeletion = tenantsMarkedForDeletion,
-                    suppliersMarkedForDeletion = suppliersMarkedForDeletion
+                    suppliersMarkedForDeletion = suppliersMarkedForDeletion,
+                    onUtilityBillClick = { billWithTenants ->
+                        navigator.to(
+                            title = billWithTenants.utilitySupplier.name + " Bill",
+                            content = { innerPadding ->
+                                IndividualUtilityBillScreen(
+                                    innerPadding = innerPadding,
+                                    billWithTenants = billWithTenants
+                                )
+                            }
+                        )
+                    }
                 )
 
                 Spacer(modifier = Modifier.height(96.dp))
@@ -330,7 +342,8 @@ fun PropertyDetails(
     onToggleTenantDeletion: (Long) -> Unit,
     onToggleSupplierDeletion: (Long) -> Unit,
     tenantsMarkedForDeletion: List<Long>,
-    suppliersMarkedForDeletion: List<Long>
+    suppliersMarkedForDeletion: List<Long>,
+    onUtilityBillClick: (UtilityBillWithTenantsBills) -> Unit
 ) {
     Column(
         modifier = Modifier.padding(24.dp),
@@ -399,7 +412,10 @@ fun PropertyDetails(
                 ) {
                     Title("Utility Bills")
                     billList.forEach { bill ->
-                        PropertyUtilityBill(bill)
+                        PropertyUtilityBill(
+                            bill,
+                            onUtilityBillClick = onUtilityBillClick
+                        )
                     }
                 }
             }
@@ -944,7 +960,8 @@ fun PropertySuppliersList(
 
 @Composable
 fun PropertyUtilityBill(
-    bills: UtilityBillWithTenantsBills
+    bills: UtilityBillWithTenantsBills,
+    onUtilityBillClick: (UtilityBillWithTenantsBills) -> Unit
 ){
     val bill = bills.bill
     val supplier = bills.utilitySupplier
@@ -979,6 +996,7 @@ fun PropertyUtilityBill(
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer
         ),
+        onClick = {onUtilityBillClick(bills)},
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier
             .fillMaxWidth()
