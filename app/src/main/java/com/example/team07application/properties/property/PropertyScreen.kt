@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
@@ -71,6 +72,17 @@ import com.example.team07application.properties.components.SelectImage
 import com.example.team07application.properties.components.UriImage
 import com.example.team07application.map.MapPinPicker
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Surface
+import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
+import com.example.team07application.utilitysuppliers.data.UtilitySupplier
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun PropertyScreen(
@@ -84,11 +96,14 @@ fun PropertyScreen(
     val noMapAlert = propertyViewModel.noMapAlert
     val editableProperty = propertyViewModel.editableProperty
     val editableTenants = propertyViewModel.editableTenants
+    val editableSupplier = propertyViewModel.editableSuppliers
     val tenantsMarkedForDeletion = remember { mutableStateListOf<Long>() }
+    val suppliersMarkedForDeletion = remember { mutableStateListOf<Long>() }
 
     // Snapshot copies of original values when entering edit mode
     val originalPropertySnapshot = remember { mutableStateOf<Property?>(null) }
     val originalTenantsSnapshot = remember { mutableStateListOf<Tenant>() }
+    val originalSupplierSnapshot = remember { mutableStateListOf<UtilitySupplier>()}
 
     // Controls whether we should show the confirm-changes dialog
     val showConfirmEditsDialog = remember { mutableStateOf(false) }
@@ -98,6 +113,9 @@ fun PropertyScreen(
     val confirmTenantsAdded = remember { mutableStateOf<List<Tenant>>(emptyList()) }
     val confirmTenantsDeleted = remember { mutableStateOf<List<Tenant>>(emptyList()) }
     val confirmFinalTenantList = remember { mutableStateOf<List<Tenant>>(emptyList()) }
+    val confirmSuppliersAdded = remember { mutableStateOf<List<UtilitySupplier>>(emptyList())}
+    val confirmSuppliersDeleted = remember { mutableStateOf<List<UtilitySupplier>>(emptyList())}
+    val confirmFinalSupplierList = remember { mutableStateOf<List<UtilitySupplier>>(emptyList())}
 
     LaunchedEffect(propertyId) {
         propertyViewModel.loadPropertyDetails(propertyId)
@@ -107,6 +125,7 @@ fun PropertyScreen(
     LaunchedEffect(isEditing) {
         if (!isEditing) {
             tenantsMarkedForDeletion.clear()
+            suppliersMarkedForDeletion.clear()
             // clear snapshots when leaving edit mode
             originalPropertySnapshot.value = null
             originalTenantsSnapshot.clear()
@@ -120,6 +139,8 @@ fun PropertyScreen(
             originalPropertySnapshot.value = editableProperty
             originalTenantsSnapshot.clear()
             originalTenantsSnapshot.addAll(editableTenants)
+            originalSupplierSnapshot.clear()
+            originalSupplierSnapshot.addAll(editableSupplier)
         }
         navigator.updateTopButton(
             topButtons = {
@@ -165,6 +186,7 @@ fun PropertyScreen(
                     property = editableProperty,
                     propertyViewModel = propertyViewModel,
                     tenantList = editableTenants,
+                    billList = propertyViewModel.propertyBills,
                     isEditing = isEditing,
                     onUpdateProperty = propertyViewModel::updateEditableProperty,
                     onUpdateTenant = propertyViewModel::updateEditableTenant,
@@ -176,7 +198,16 @@ fun PropertyScreen(
                             tenantsMarkedForDeletion.add(tenantId)
                         }
                     },
-                    tenantsMarkedForDeletion = tenantsMarkedForDeletion
+                    onToggleSupplierDeletion = { supplierId ->
+                        if (suppliersMarkedForDeletion.contains(supplierId)) {
+                            suppliersMarkedForDeletion.remove(supplierId)
+                        } else {
+                            suppliersMarkedForDeletion.add(supplierId)
+                        }
+                    },
+
+                    tenantsMarkedForDeletion = tenantsMarkedForDeletion,
+                    suppliersMarkedForDeletion = suppliersMarkedForDeletion
                 )
 
                 Spacer(modifier = Modifier.height(96.dp))
@@ -187,6 +218,8 @@ fun PropertyScreen(
                     onClick = {
                         // Compute final tenant list after removals
                         val finalList = editableTenants.filter { !tenantsMarkedForDeletion.contains(it.id) }
+
+                        val finalSupplierList = editableSupplier.filter { !suppliersMarkedForDeletion.contains(it.id) }
 
                         // Compute changes between original and edited values
                         val origProp = originalPropertySnapshot.value
@@ -209,19 +242,30 @@ fun PropertyScreen(
                         val tenantsAdded = finalList.filter { it.id !in origTenantIds }
                         val tenantsDeleted = originalTenantsSnapshot.filter { it.id !in finalTenantIds }
 
-                        val hasAnyChanges = propertyChanges.isNotEmpty() || tenantsAdded.isNotEmpty() || tenantsDeleted.isNotEmpty()
+                        // utility suppliers to be added or deleted
+                        val origSupplierIds = originalSupplierSnapshot.map {it.id}.toSet()
+                        val finalSupplierIds = finalSupplierList.map { it.id }.toSet()
+
+                        val suppliersAdded = finalSupplierList.filter { it.id !in origSupplierIds }
+                        val suppliersDeleted = originalSupplierSnapshot.filter { it.id !in finalSupplierIds }
+
+                        val hasAnyChanges = propertyChanges.isNotEmpty() || tenantsAdded.isNotEmpty() || tenantsDeleted.isNotEmpty() || suppliersAdded.isNotEmpty() || suppliersDeleted.isNotEmpty()
 
                         if (hasAnyChanges) {
                             confirmPropertyChanges.value = propertyChanges.toList()
                             confirmTenantsAdded.value = tenantsAdded.toList()
                             confirmTenantsDeleted.value = tenantsDeleted.toList()
                             confirmFinalTenantList.value = finalList.toList()
+                            confirmSuppliersAdded.value = suppliersAdded.toList()
+                            confirmSuppliersDeleted.value = suppliersDeleted.toList()
+                            confirmFinalSupplierList.value = finalSupplierList.toList()
                             showConfirmEditsDialog.value = true
                         } else {
                             propertyViewModel.syncAll(
                                 propertyId = propertyId,
                                 newProperty = editableProperty,
-                                newTenantList = finalList
+                                newTenantList = finalList,
+                                newSupplierList = finalSupplierList
                             )
                         }
                     },
@@ -238,19 +282,25 @@ fun PropertyScreen(
                     propertyChanges = confirmPropertyChanges.value,
                     tenantsAdded = confirmTenantsAdded.value,
                     tenantsDeleted = confirmTenantsDeleted.value,
+                    suppliersAdded = confirmSuppliersAdded.value,
+                    suppliersDeleted = confirmSuppliersDeleted.value,
                     onDismiss = {
                         showConfirmEditsDialog.value = false
                         confirmPropertyChanges.value = emptyList()
                         confirmTenantsAdded.value = emptyList()
                         confirmTenantsDeleted.value = emptyList()
                         confirmFinalTenantList.value = emptyList()
+                        confirmSuppliersAdded.value = emptyList()
+                        confirmSuppliersDeleted.value = emptyList()
+                        confirmFinalSupplierList.value = emptyList()
                     },
                     onConfirm = {
                         showConfirmEditsDialog.value = false
                         propertyViewModel.syncAll(
                             propertyId = propertyId,
                             newProperty = editableProperty,
-                            newTenantList = confirmFinalTenantList.value
+                            newTenantList = confirmFinalTenantList.value,
+                            newSupplierList = confirmFinalSupplierList.value
                         )
 
                         // Reset everything
@@ -259,6 +309,7 @@ fun PropertyScreen(
                         confirmTenantsAdded.value = emptyList()
                         confirmTenantsDeleted.value = emptyList()
                         confirmFinalTenantList.value = emptyList()
+                        confirmFinalSupplierList.value = emptyList()
                     }
                 )
             }
@@ -271,12 +322,15 @@ fun PropertyDetails(
     property: Property,
     propertyViewModel: PropertyViewModel,
     tenantList: List<Tenant>,
+    billList: List<UtilityBillWithTenantsBills>,
     isEditing: Boolean,
     onUpdateProperty: (Property) -> Unit,
     onUpdateTenant: (Int, Tenant) -> Unit,
     onAddTenant: () -> Pair<Int, Tenant>,
     onToggleTenantDeletion: (Long) -> Unit,
-    tenantsMarkedForDeletion: List<Long>
+    onToggleSupplierDeletion: (Long) -> Unit,
+    tenantsMarkedForDeletion: List<Long>,
+    suppliersMarkedForDeletion: List<Long>
 ) {
     Column(
         modifier = Modifier.padding(24.dp),
@@ -325,6 +379,32 @@ fun PropertyDetails(
             onToggleTenantDeletion,
             tenantsMarkedForDeletion
         )
+        PropertySuppliersList(
+            suppliers = propertyViewModel.editableSuppliers,
+            isEditing = isEditing,
+            onUpdateSupplier = propertyViewModel::updateEditableSuppliers,
+            onAddSupplier = propertyViewModel::addEditableSupplier,
+            onToggleSupplierDeletion,
+            onRemoveUnsavedSupplier = { index ->
+                propertyViewModel.removeEditableSuppliers(index)
+            },
+            suppliersMarkedForDeletion = suppliersMarkedForDeletion
+            )
+        if (billList.isNotEmpty()) {
+            Card {
+                Column(
+                    modifier = Modifier
+                        .padding(16.dp)
+                        .fillMaxWidth()
+                ) {
+                    Title("Utility Bills")
+                    billList.forEach { bill ->
+                        PropertyUtilityBill(bill)
+                    }
+                }
+            }
+        }
+
     }
 }
 
@@ -711,11 +791,263 @@ fun PropertyTenantsList(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PropertySuppliersList(
+    suppliers: List<UtilitySupplier>,
+    isEditing: Boolean,
+    onUpdateSupplier: (Int, UtilitySupplier) -> Unit,
+    onAddSupplier: () -> Pair<Int, UtilitySupplier>,
+    onToggleSupplierDeletion: (Long) -> Unit,
+    onRemoveUnsavedSupplier: (Int) -> Unit,
+    suppliersMarkedForDeletion: List<Long>,
+    maxItemsCount: Int = 6
+) {
+    if (suppliers.isEmpty() && !isEditing) return
+
+    val supplierToEditInSheet = remember { mutableStateOf<Pair<Int, UtilitySupplier>?>(null) }
+
+    if (supplierToEditInSheet.value != null) {
+        val (index, supplier) = supplierToEditInSheet.value!!
+
+        val nameFocusRequester = remember { FocusRequester() }
+        val keyboardController = LocalSoftwareKeyboardController.current
+
+        LaunchedEffect(supplierToEditInSheet.value) {
+            nameFocusRequester.requestFocus()
+            keyboardController?.show()
+        }
+
+        ModalBottomSheet(onDismissRequest = { supplierToEditInSheet.value = null }) {
+            Column(
+                modifier = Modifier
+                    .padding(16.dp)
+                    .navigationBarsPadding()
+            ) {
+                Title("Edit Utility Supplier")
+                Spacer(modifier = Modifier.height(16.dp))
+
+                //Supplier name
+                TextInput(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(nameFocusRequester),
+                    label = "Supplier Name",
+                    text = supplier.name,
+                    onChange = {
+                        val updated = supplier.copy(name = it)
+                        onUpdateSupplier(index, updated)
+                        supplierToEditInSheet.value = index to updated
+                    }
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                TextInput(
+                    modifier = Modifier.fillMaxWidth(),
+                    label = "Utility Type",
+                    text = supplier.utilityType,
+                    onChange = {
+                        val updated = supplier.copy(utilityType = it)
+                        onUpdateSupplier(index, updated)
+                        supplierToEditInSheet.value = index to updated
+                    }
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(
+                    onClick = { supplierToEditInSheet.value = null },
+                    modifier = Modifier.align(Alignment.End)
+                ) {
+                    Text("Done")
+                }
+            }
+        }
+    }
+
+    Card {
+        Column(
+            Modifier
+                .padding(16.dp)
+                .fillMaxWidth()
+        ) {
+            Title("Utility Suppliers")
+
+            suppliers.forEachIndexed { index, supplier ->
+                val isMarkedForDeletion = suppliersMarkedForDeletion.contains(supplier.id)
+
+                if (isEditing) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = supplier.name.ifBlank { "New Supplier" },
+                            style = MaterialTheme.typography.bodyLarge,
+                            textDecoration = if (isMarkedForDeletion) TextDecoration.LineThrough else null,
+                            color = if (isMarkedForDeletion)
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                            else
+                                MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 16.dp)
+                        )
+
+                        IconButton(
+                            onClick = { supplierToEditInSheet.value = index to supplier },
+                            enabled = !isMarkedForDeletion
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Edit,
+                                contentDescription = "Edit Supplier"
+                            )
+                        }
+
+                        IconButton(onClick = {
+                            if (supplier.id == 0L && supplier.name.isBlank() && supplier.utilityType.isBlank()) {
+                                onRemoveUnsavedSupplier(index)
+                            } else {
+                                onToggleSupplierDeletion(supplier.id)
+                            }
+                        }) {
+                            Icon(
+                                imageVector = if (isMarkedForDeletion)
+                                    Icons.AutoMirrored.Filled.Undo
+                                else
+                                    Icons.Default.Clear,
+                                contentDescription = if (isMarkedForDeletion) "Restore Supplier" else "Remove Supplier"
+                            )
+                        }
+                    }
+                } else {
+                    if (!isMarkedForDeletion) {
+                        Text(
+                            text = "${supplier.name} (${supplier.utilityType})",
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    }
+                }
+            }
+
+            if (isEditing && suppliers.size < maxItemsCount) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(onClick = {
+                    val new = onAddSupplier()
+                    supplierToEditInSheet.value = new
+                }) {
+                    Text("Add Supplier")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PropertyUtilityBill(
+    bills: UtilityBillWithTenantsBills
+){
+    val bill = bills.bill
+    val supplier = bills.utilitySupplier
+    val icon = when {
+        supplier.utilityType.contains("Electric", true) -> Icons.Default.WbSunny
+        supplier.utilityType.contains("Gas", true) -> Icons.Default.LocalFireDepartment
+        supplier.utilityType.contains("Water", true) -> Icons.Default.WaterDrop
+        supplier.utilityType.contains("Internet", true) -> Icons.Default.Wifi
+        else -> Icons.Default.Receipt
+    }
+
+    val formatter = remember {
+        DateTimeFormatter.ofPattern("dd MMMM yyyy").withZone(ZoneId.systemDefault())
+    }
+
+    val calculations = remember(bills) {
+        val today = java.time.LocalDate.now()
+        val zoneId = ZoneId.systemDefault()
+        val isLateCalc = !bills.isPaid && bills.tenantBills.any {
+            !it.isPaid && it.dueDate != null && it.dueDate.atZone(zoneId).toLocalDate().isBefore(today)
+        }
+
+        val dateCalc = bills.tenantBills.mapNotNull { it.dueDate }.minOrNull() ?: bill.issueDate
+
+        Pair(isLateCalc, dateCalc)
+    }
+
+    val displayDate = calculations.second
+
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+        ),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+    ){
+        Row(
+            modifier = Modifier.padding(vertical = 12.dp, horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier.size(40.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()){
+                    Icon(
+                        imageVector = icon,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        contentDescription = "Bill type icon",
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            Column (modifier = Modifier.weight(1f)) {
+                Text(
+                    text = supplier.name,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyLarge
+                )
+
+                Text(
+                    text = "Issued: ${formatter.format(bill.issueDate)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(bottom = 6.dp)
+                )
+
+                Text(
+                    text = "Due: ${formatter.format(displayDate)}",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+            }
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = "£${"%,.2f".format(bill.amount)}",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun ConfirmEditsDialog(
     propertyChanges: List<String>,
     tenantsAdded: List<Tenant>,
     tenantsDeleted: List<Tenant>,
+    suppliersAdded: List<UtilitySupplier>,
+    suppliersDeleted: List<UtilitySupplier>,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
@@ -856,7 +1188,93 @@ fun ConfirmEditsDialog(
                     Spacer(modifier = Modifier.height(12.dp))
                 }
 
-                if (propertyChanges.isEmpty() && tenantsAdded.isEmpty() && tenantsDeleted.isEmpty()) {
+                // Suppliers added
+                if (suppliersAdded.isNotEmpty()) {
+                    Text(
+                        text = "Utility suppliers to add (${suppliersAdded.size})",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.tertiary,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        suppliersAdded.forEach { s ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ){
+                                Icon(
+                                    imageVector = Icons.Filled.Edit,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.tertiary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Column{
+                                    Text(
+                                        s.name.ifBlank { "New Supplier" },
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                    Text(
+                                        s.utilityType,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider()
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
+                // Suppliers deleted
+                if (suppliersDeleted.isNotEmpty()) {
+                    Text(
+                        text = "Utility suppliers to delete (${suppliersDeleted.size}",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        suppliersDeleted.forEach { s ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Column {
+                                    Text(
+                                        s.name.ifBlank { "Unnamed Supplier" },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        s.utilityType,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider()
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
+                if (propertyChanges.isEmpty() && tenantsAdded.isEmpty() && tenantsDeleted.isEmpty() && suppliersAdded.isEmpty() && suppliersDeleted.isEmpty()) {
                     Text(
                         text = "No changes detected.",
                         style = MaterialTheme.typography.bodyMedium,
