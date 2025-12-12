@@ -690,16 +690,6 @@ fun PropertyTenantsList(
     if (tenantToEditInSheet.value != null) {
         val (index, tenant) = tenantToEditInSheet.value!!
 
-        // set up a 'focus requester' so that when we add a new tenant
-        // we can make the name field automatically highlighted
-        val nameFocusRequester = remember { FocusRequester() }
-        val keyboardController = LocalSoftwareKeyboardController.current
-
-        LaunchedEffect(tenantToEditInSheet.value) {
-            nameFocusRequester.requestFocus()
-            keyboardController?.show()
-        }
-
         ModalBottomSheet(onDismissRequest = { tenantToEditInSheet.value = null }) {
             Column(
                 modifier = Modifier
@@ -709,7 +699,7 @@ fun PropertyTenantsList(
                 Title("Edit Tenant Details")
                 Spacer(modifier = Modifier.height(16.dp))
                 TextInput(
-                    modifier = Modifier.fillMaxWidth().focusRequester(nameFocusRequester),
+                    modifier = Modifier.fillMaxWidth(),
                     label = "Name",
                     text = tenant.name,
                     onChange = {
@@ -825,14 +815,6 @@ fun PropertySuppliersList(
     if (supplierToEditInSheet.value != null) {
         val (index, supplier) = supplierToEditInSheet.value!!
 
-        val nameFocusRequester = remember { FocusRequester() }
-        val keyboardController = LocalSoftwareKeyboardController.current
-
-        LaunchedEffect(supplierToEditInSheet.value) {
-            nameFocusRequester.requestFocus()
-            keyboardController?.show()
-        }
-
         ModalBottomSheet(onDismissRequest = { supplierToEditInSheet.value = null }) {
             Column(
                 modifier = Modifier
@@ -845,8 +827,7 @@ fun PropertySuppliersList(
                 //Supplier name
                 TextInput(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(nameFocusRequester),
+                        .fillMaxWidth(),
                     label = "Supplier Name",
                     text = supplier.name,
                     onChange = {
