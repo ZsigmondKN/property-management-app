@@ -14,6 +14,7 @@ import com.example.team07application.relational.property.PropertyTenantCrossRef
 import com.example.team07application.relational.property.PropertyUtilitySupplierCrossRef
 import com.example.team07application.relational.property.PropertyWithTenantsUtilityBillsAndSuppliers
 import com.example.team07application.tenant.data.Tenant
+import com.example.team07application.tenantbills.TenantViewModelHolder
 import com.example.team07application.utilitybills.BillsState
 import com.example.team07application.utilitysuppliers.data.UtilitySupplier
 import kotlinx.coroutines.launch
@@ -141,6 +142,7 @@ class PropertyViewModel(app: Application) : AndroidViewModel(app) {
                 propertyDao.addTenantToProperty(PropertyTenantCrossRef(propertyId, tenantId))
             }
         }
+        TenantViewModelHolder.refresh()
     }
 
     suspend fun syncSupplierList(propertyId: Long, newSupplierList: List<UtilitySupplier>) {
@@ -163,6 +165,7 @@ class PropertyViewModel(app: Application) : AndroidViewModel(app) {
                 propertyDao.addUtilitySupplierToProperty(PropertyUtilitySupplierCrossRef(propertyId, supplierId))
             }
         }
+        TenantViewModelHolder.refresh()
     }
 
     fun syncAll(propertyId: Long, newProperty: Property, newTenantList: List<Tenant>, newSupplierList: List<UtilitySupplier>) {

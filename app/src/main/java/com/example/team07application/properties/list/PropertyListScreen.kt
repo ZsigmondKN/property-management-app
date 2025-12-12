@@ -39,6 +39,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CoroutineScope
 import android.util.Log
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.ui.text.font.FontWeight
 
 private const val LOG_TAG = "PropList"
 
@@ -67,30 +69,24 @@ fun PropertyListScreen(modifier: Modifier = Modifier) {
 
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
-            if (loading) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            } else {
-                PropertiesList(
-                    propertiesWithTenants = properties,
-                    userLatLon = userLatLon,
-                    onPropertyClick = { pwt ->
-                        navigator.to(
-                            pwt.property.address,
-                            content = { padding ->
-                                val propertyVm: PropertyViewModel = viewModel()
-                                PropertyScreen(
-                                    propertyId = pwt.property.id,
-                                    propertyViewModel = propertyVm,
-                                    modifier = Modifier.padding(padding)
-                                )
-                            }
-                        )
-                    },
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+            PropertiesList(
+                propertiesWithTenants = properties,
+                userLatLon = userLatLon,
+                onPropertyClick = { pwt ->
+                    navigator.to(
+                        pwt.property.address,
+                        content = { padding ->
+                            val propertyVm: PropertyViewModel = viewModel()
+                            PropertyScreen(
+                                propertyId = pwt.property.id,
+                                propertyViewModel = propertyVm,
+                                modifier = Modifier.padding(padding)
+                            )
+                        }
+                    )
+                },
+                modifier = Modifier.fillMaxSize()
+            )
 
             // Add property button
             Button(
@@ -145,10 +141,6 @@ fun PropertyListScreen(modifier: Modifier = Modifier) {
                     .padding(16.dp)
                     .size(48.dp),
                 shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                ),
                 contentPadding = PaddingValues(0.dp)
             ) {
                 Icon(imageVector = Icons.Default.Add, contentDescription = "Add")
@@ -176,6 +168,10 @@ fun PropertiesList(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     contentPadding = PaddingValues(0.dp),
                     shape = RoundedCornerShape(12.dp),
+                    colors = ButtonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        disabledContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        disabledContentColor = MaterialTheme.colorScheme.onSecondaryContainer ),
                     onClick = { onPropertyClick(pwt) },
                 ) {
                     Row(
@@ -208,29 +204,38 @@ fun PropertiesList(
 
                         // Right content column
                         Column(modifier = Modifier.weight(1f)) {
-                            // Distance
-                            Text(
-                                text = distanceTextFor(pwt, userLatLon),
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = pwt.property.address,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                    shape = RoundedCornerShape(40),
 
-                            Spacer(modifier = Modifier.height(4.dp))
-
-                            // Address
-                            Text(
-                                text = pwt.property.address,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-
-                            Spacer(modifier = Modifier.height(6.dp))
-
-                            // Postcode
+                                    ) {
+                                    // Distance
+                                    Text(
+                                        text = distanceTextFor(pwt, userLatLon),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.padding(6.dp),
+                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+                            }
                             Text(
                                 text = "Postcode: ${pwt.property.postcode}",
                                 style = MaterialTheme.typography.bodySmall
                             )
+                            Spacer(modifier = Modifier.height(4.dp))
+
 
                             Spacer(modifier = Modifier.height(6.dp))
 
@@ -246,6 +251,12 @@ fun PropertiesList(
                                     )
                                 }
                             }
+                        }
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(imageVector = Icons.Default.ChevronRight, contentDescription = "Next")
                         }
                     }
                 }

@@ -517,8 +517,8 @@ fun NoMapDataAlert(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text("Location Unavailable") },
         text = {
-            Text("Unable to show directions to property as the property does not have its geolocation data set.")
-            Text("You can add geolocation data while editing.")
+            Text("Unable to show directions to property as the property does not have its geolocation data set. " +
+                    "\nYou can add geolocation data while editing.")
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
