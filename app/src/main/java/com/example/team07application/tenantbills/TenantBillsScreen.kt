@@ -391,7 +391,6 @@ fun TenantCard(twb: TenantWithTenantBills, tenantsViewModel: TenantViewModel, co
                 }
             }
         }
-        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
     }
 }
 
