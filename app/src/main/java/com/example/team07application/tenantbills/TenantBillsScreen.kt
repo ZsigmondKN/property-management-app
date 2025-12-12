@@ -74,6 +74,9 @@ fun TenantBillsScreen(innerPadding: PaddingValues, modifier: Modifier = Modifier
     val currentFilter = tenantsViewModel.currentFilter
     val currentSort = tenantsViewModel.currentSort
 
+    LaunchedEffect(Unit) {
+        TenantViewModelHolder.register(tenantsViewModel)
+    }
 
     Column(
         modifier = Modifier
