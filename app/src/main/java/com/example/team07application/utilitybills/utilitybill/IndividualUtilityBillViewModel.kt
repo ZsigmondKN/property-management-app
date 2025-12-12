@@ -12,6 +12,7 @@ import com.example.team07application.tenantbills.data.TenantBill
 import com.example.team07application.utilitysuppliers.data.UtilitySupplier
 import kotlinx.coroutines.launch
 import java.time.Instant
+import com.example.team07application.tenantbills.TenantViewModelHolder
 
 class IndividualUtilityBillViewModel(app: Application) : AndroidViewModel(app) {
     private val billDao = AppDatabase.getDatabase(app).billDao()
@@ -44,6 +45,7 @@ class IndividualUtilityBillViewModel(app: Application) : AndroidViewModel(app) {
                 isPaid = isPaid,
                 datePaid = datePaid
             )
+            TenantViewModelHolder.refresh()
         }
     }
 
@@ -51,6 +53,7 @@ class IndividualUtilityBillViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             billDao.updateSupplier(billId, supplierId)
         }
+        TenantViewModelHolder.refresh()
     }
 
     fun updateBillAmount(
@@ -60,6 +63,7 @@ class IndividualUtilityBillViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             billDao.updateBillAmount(billId, amount)
         }
+        TenantViewModelHolder.refresh()
     }
 
     fun updateRemindMeDate(billId: Long, millis: Long?) {

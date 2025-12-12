@@ -19,6 +19,7 @@ import com.mapbox.maps.extension.style.expressions.dsl.generated.id
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.ZoneId
 
 enum class TenantSort { TOTAL_LATE, TOTAL_DUE }
@@ -59,6 +60,13 @@ class TenantViewModel(app: Application) : AndroidViewModel(app) {
             updateTenantsState()
         }
 
+    }
+
+    fun refresh() {
+        viewModelScope.launch {
+            allTenants = tenantDao.getTenantsWithBills()
+            updateTenantsState()
+        }
     }
 
     fun onSearch(query: String) {
@@ -136,6 +144,8 @@ class TenantViewModel(app: Application) : AndroidViewModel(app) {
                 .isAfter(today)
         }
     }
+
+
 
     fun loadUtilityType(tenantBills: List<TenantBill>, tenantId: Long, billType: String) {
         val types = mutableListOf<String?>()
