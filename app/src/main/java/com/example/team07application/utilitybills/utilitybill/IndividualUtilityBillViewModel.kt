@@ -23,12 +23,17 @@ class IndividualUtilityBillViewModel(app: Application) : AndroidViewModel(app) {
 
     var propertySuppliers by mutableStateOf<List<UtilitySupplier>>(emptyList())
         private set
+    var propertyAddress by mutableStateOf<String?>(null)
+        private set
 
     fun loadTenantsForProperty(propertyId: Long) {
         viewModelScope.launch {
             val relation = propertyDao.getPropertyWithTenantsUtilityBillsAndSuppliers(propertyId)
             propertyTenants = relation?.tenants ?: emptyList()
             propertySuppliers = relation?.utilitySuppliers ?: emptyList()
+
+            val property = propertyDao.getPropertyById(propertyId)
+            propertyAddress = property?.address
         }
     }
 

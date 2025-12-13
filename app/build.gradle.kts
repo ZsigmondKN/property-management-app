@@ -92,4 +92,6 @@ dependencies {
 
     implementation(libs.mapbox.maps)
     implementation(libs.mapbox.maps.compose)
+
+    implementation(libs.work.runtime)
 }
