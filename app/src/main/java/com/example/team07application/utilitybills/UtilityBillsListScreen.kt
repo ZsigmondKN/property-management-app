@@ -174,11 +174,15 @@ fun BillsListSection(
         }
 
         // bills list
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            items(bills) { bill ->
-                BillCard(bill, onClick = {onBillClick(bill)})
+        LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                if (bills.isEmpty()) {
+                    item {
+                        Text(text = "No utility bills found", modifier = Modifier.padding(16.dp))
+                    }
+                } else {
+                items(bills) { bill ->
+                    BillCard(bill, onClick = {onBillClick(bill)})
+                }
             }
         }
 
