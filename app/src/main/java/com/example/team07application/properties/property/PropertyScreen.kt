@@ -137,6 +137,8 @@ fun PropertyScreen(
             confirmTenantsAdded.value = emptyList()
             confirmTenantsDeleted.value = emptyList()
             confirmFinalTenantList.value = emptyList()
+
+            navigator.hasPendingChanges = false
         } else {
             // entering edit mode: capture a snapshot of the current editable values
             originalPropertySnapshot.value = editableProperty
@@ -144,11 +146,16 @@ fun PropertyScreen(
             originalTenantsSnapshot.addAll(editableTenants)
             originalSupplierSnapshot.clear()
             originalSupplierSnapshot.addAll(editableSupplier)
+
+            navigator.hasPendingChanges = true
         }
         navigator.updateTopButton(
             topButtons = {
                 IconButton(
-                    onClick = { propertyViewModel.switchEditState() }
+                    onClick = {
+                        propertyViewModel.switchEditState()
+                        navigator.hasPendingChanges = true
+                    }
                 ) {
                     if (isEditing) Icon(Icons.Default.Cancel, contentDescription = "Cancel")
                     else Icon(Icons.Filled.Edit, contentDescription = "Edit")
@@ -324,6 +331,8 @@ fun PropertyScreen(
                         confirmTenantsDeleted.value = emptyList()
                         confirmFinalTenantList.value = emptyList()
                         confirmFinalSupplierList.value = emptyList()
+
+                        navigator.hasPendingChanges = false
                     }
                 )
             }

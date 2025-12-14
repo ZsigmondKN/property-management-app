@@ -136,6 +136,7 @@ fun IndividualUtilityBillScreen(
         viewModel.loadTenantsForProperty(propertyId)
     }
     LaunchedEffect(isEditing) {
+        navigator.hasPendingChanges = isEditing
         navigator.updateTopButton(
             topButtons = {
                 // Edit button
@@ -260,6 +261,7 @@ fun IndividualUtilityBillScreen(
                             navigator.pop()
                         } else {
                             postNotifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            navigator.hasPendingChanges = false
                             navigator.pop()
                         }
                     }
