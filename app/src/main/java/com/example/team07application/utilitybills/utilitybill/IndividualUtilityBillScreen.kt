@@ -113,6 +113,7 @@ fun IndividualUtilityBillScreen(
         viewModel.loadTenantsForProperty(propertyId)
     }
     LaunchedEffect(isEditing) {
+        navigator.hasPendingChanges = isEditing
         navigator.updateTopButton(
             topButtons = {
                 // Edit button
@@ -204,6 +205,7 @@ fun IndividualUtilityBillScreen(
                     supplierId = selectedSupplierId,
                     onComplete = {
                         navigator.pop()
+                        navigator.hasPendingChanges = false
                     }
                 )
                 },
