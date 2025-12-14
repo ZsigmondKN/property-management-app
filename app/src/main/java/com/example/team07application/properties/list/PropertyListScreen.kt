@@ -215,21 +215,23 @@ fun PropertiesList(
                                     overflow = TextOverflow.Ellipsis,
                                     style = MaterialTheme.typography.titleMedium
                                 )
-                                Surface(
-                                    color = MaterialTheme.colorScheme.surfaceContainer,
-                                    shape = RoundedCornerShape(40),
-
-                                    ) {
-                                    // Distance
-                                    Text(
-                                        text = distanceTextFor(pwt, userLatLon),
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.padding(6.dp),
-                                        fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
+                                if (distanceTextFor(pwt, userLatLon) != "No Location") {
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.surfaceContainer,
+                                        shape = RoundedCornerShape(40),
+                                        ) {
+                                        // Distance
+                                        Text(
+                                            text = distanceTextFor(pwt, userLatLon),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.padding(6.dp),
+                                            fontWeight = FontWeight.Bold,
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                    }
                                 }
                             }
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "Postcode: ${pwt.property.postcode}",
                                 style = MaterialTheme.typography.bodySmall
@@ -445,8 +447,8 @@ private fun distanceTextFor(
     val pLat = pwt.property.latitude
     val pLon = pwt.property.longitude
 
-    if (uLat == null || uLon == null) return "User location unavailable"
-    if (pLat == null || pLon == null) return "Property location unavailable"
+    if (uLat == null || uLon == null) return "No Location"
+    if (pLat == null || pLon == null) return "No Location"
 
     val userLoc = Location("user").apply {
         latitude = uLat
