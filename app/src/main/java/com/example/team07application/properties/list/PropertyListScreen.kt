@@ -230,6 +230,7 @@ fun PropertiesList(
                                     )
                                 }
                             }
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "Postcode: ${pwt.property.postcode}",
                                 style = MaterialTheme.typography.bodySmall
@@ -445,8 +446,8 @@ private fun distanceTextFor(
     val pLat = pwt.property.latitude
     val pLon = pwt.property.longitude
 
-    if (uLat == null || uLon == null) return "User location unavailable"
-    if (pLat == null || pLon == null) return "Property location unavailable"
+    if (uLat == null || uLon == null) return "No User Location"
+    if (pLat == null || pLon == null) return "No Property Location"
 
     val userLoc = Location("user").apply {
         latitude = uLat
