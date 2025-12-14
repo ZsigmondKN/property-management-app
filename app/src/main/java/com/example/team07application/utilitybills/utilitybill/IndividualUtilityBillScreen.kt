@@ -851,7 +851,7 @@ fun TenantSlidersSection(
             }
 
             // if editing and there are still tenants that can be added to the utility bill
-            if (!readOnly && remainingTenants.isNotEmpty()) {
+            if (isEditing && remainingTenants.isNotEmpty()) {
                 //Fill all tenants button
 //                Box {
 //                    Button(
