@@ -23,6 +23,10 @@ class Navigator {
 
     val current: NavEntry? get() = routeStack.lastOrNull()
 
+    // Use this to block back navigation
+    // Mutable so callers (UI/pages) can set it when edits are in progress and clear it when discarding.
+    var hasPendingChanges: Boolean = false
+
     // Use this to get to a specific page
     fun to(
         title: String,
@@ -36,7 +40,7 @@ class Navigator {
 
     // Use this to simply go back one page
     fun pop() {
-        if(_routeStack.isNotEmpty()) {
+        if(_routeStack.isNotEmpty() && !hasPendingChanges) {
             _routeStack.removeAt(_routeStack.lastIndex)
         }
     }

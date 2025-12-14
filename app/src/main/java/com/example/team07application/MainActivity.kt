@@ -12,10 +12,8 @@ import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.HolidayVillage
 import androidx.compose.material.icons.filled.Receipt
-import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.HolidayVillage
-import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -50,7 +48,6 @@ import android.provider.Settings
 import android.net.Uri
 import android.util.Log
 import androidx.compose.runtime.mutableStateOf
-import android.location.LocationManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.viewModels
@@ -83,8 +80,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val context = LocalContext.current
-            val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-            val navigator = remember { Navigator() }
+             val navigator = remember { Navigator() }
             Team07ApplicationTheme {
                 // This acts similarly to React Context and Providers,
                 // it makes the navigator a singleton accessible by all descendants
@@ -226,6 +222,8 @@ val LocalLocationViewModel = staticCompositionLocalOf<LocationViewModel> {
 fun NavigationScaffold() {
     val navigator = LocalNavigator.current
 
+    val showDiscardDialog = remember { mutableStateOf(false) }
+
     // Initialise navigator by going to the Utility Bills page
     if (navigator.current == null) {
         navigator.to("Utility Bills", content = { padding -> UtilityBillsListScreen(innerPadding = padding) })
@@ -233,7 +231,11 @@ fun NavigationScaffold() {
 
     // This will catch android swipe gestures
     BackHandler(enabled = navigator.routeStack.size > 1) {
-        navigator.pop()
+        if (navigator.hasPendingChanges) {
+            showDiscardDialog.value = true
+        } else {
+            navigator.pop()
+        }
     }
 
     Scaffold(
@@ -242,7 +244,13 @@ fun NavigationScaffold() {
                 title = { Text(navigator.current?.title ?: "") },
                 navigationIcon = {
                     if (navigator.routeStack.size > 1) {
-                        IconButton(onClick = { navigator.pop() }) {
+                        IconButton(onClick = {
+                            if (navigator.hasPendingChanges) {
+                                showDiscardDialog.value = true
+                            } else {
+                                navigator.pop()
+                            }
+                        }) {
                             Icon(Icons.Filled.ArrowBackIosNew, contentDescription = "Back")
                         }
                     }
@@ -287,4 +295,29 @@ fun NavigationScaffold() {
     ) { innerPadding ->
         navigator.current?.content?.invoke(innerPadding)
     }
-}
+
+    // Confirmation dialog for discarding pending changes
+    if (showDiscardDialog.value) {
+        AlertDialog(
+             onDismissRequest = { showDiscardDialog.value = false },
+             title = { Text("You have pending changes") },
+             text = { Text("You have pending changes, do you wish to discard them? Any unsaved changes will be lost") },
+             confirmButton = {
+                 TextButton(onClick = {
+                     navigator.hasPendingChanges = false
+                     showDiscardDialog.value = false
+                     navigator.pop()
+                 }) {
+                     Text("Discard")
+                 }
+             },
+             dismissButton = {
+                 TextButton(onClick = {
+                     showDiscardDialog.value = false
+                 }) {
+                     Text("Continue Editing")
+                 }
+             }
+         )
+     }
+ }
