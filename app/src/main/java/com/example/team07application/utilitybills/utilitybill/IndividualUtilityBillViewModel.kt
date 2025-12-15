@@ -84,6 +84,12 @@ class IndividualUtilityBillViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun updateBillNotes(billId: Long, notes: String?) {
+        viewModelScope.launch {
+            billDao.updateBillNotes(billId, notes)
+        }
+    }
+
     fun saveChange(
         billId: Long,
         amounts: Map<Long, Double>,
@@ -92,6 +98,7 @@ class IndividualUtilityBillViewModel(app: Application) : AndroidViewModel(app) {
         imagePath: String?,
         amount: Double,
         supplierId: Long,
+        notes: String?,
         onComplete: () -> Unit
     ) {
         viewModelScope.launch {
@@ -120,6 +127,8 @@ class IndividualUtilityBillViewModel(app: Application) : AndroidViewModel(app) {
                 billId = billId,
                 supplierId = supplierId
             )
+
+            updateBillNotes(billId, notes)
 
             onComplete()
         }
