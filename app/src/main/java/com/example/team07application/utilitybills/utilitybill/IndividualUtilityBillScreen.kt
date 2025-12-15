@@ -1,9 +1,12 @@
 package com.example.team07application.utilitybills.utilitybill
 
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -62,11 +65,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.team07application.LocalNavigator
 import com.example.team07application.relational.bill.UtilityBillWithTenantsBills
 import com.example.team07application.tenant.data.Tenant
 import com.example.team07application.utilitysuppliers.data.UtilitySupplier
+import com.example.team07application.notifications.UtilityReminderScheduler
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -88,8 +93,26 @@ fun IndividualUtilityBillScreen(
     val bill = billWithTenants.bill
     val propertyId = billWithTenants.bill.propertyId
 
+    val context = LocalContext.current
+
     var remindMeMillis by remember(bill.id) {
         mutableStateOf(bill.remindMeDate?.toEpochMilli())
+    }
+
+    val postNotifLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            remindMeMillis?.let { millis ->
+                UtilityReminderScheduler.schedule(
+                    context = context,
+                    utilityBillId = bill.id,
+                    remindAtMillis = millis,
+                    title = "Utility bill reminder",
+                    text = "Reminder for bill #${bill.id}"
+                )
+            }
+        }
     }
     var imagePath by remember(bill.id) {
         mutableStateOf(bill.imageAttachmentPath)
@@ -204,8 +227,45 @@ fun IndividualUtilityBillScreen(
                     amount = currentBillAmount,
                     supplierId = selectedSupplierId,
                     onComplete = {
-                        navigator.pop()
-                        navigator.hasPendingChanges = false
+                        //remind me notification
+                        if (remindMeMillis == null){
+                            UtilityReminderScheduler.cancel(context, bill.id)
+                            navigator.hasPendingChanges = false
+                            navigator.pop()
+                            return@saveChange
+                        }
+
+                        val supplierName = propertySuppliers
+                            .firstOrNull { it.id == selectedSupplierId }
+                            ?.name ?: "Utility supplier"
+
+                        val address = viewModel.propertyAddress ?: "your property"
+
+                        val notificationText = "Has ${supplierName} Bill at ${address} been paid?"
+
+                        val needsPermission = Build.VERSION.SDK_INT >= 33
+                        val hasPermission =
+                            !needsPermission || ContextCompat.checkSelfPermission(
+                                context, Manifest.permission.POST_NOTIFICATIONS
+                            ) == PackageManager.PERMISSION_GRANTED
+
+                        val testMillis = System.currentTimeMillis() + 30_000
+
+                        if (hasPermission) {
+                            UtilityReminderScheduler.schedule(
+                                context = context,
+                                utilityBillId = bill.id,
+                                remindAtMillis = remindMeMillis!!,
+                                title = "Utility bill reminder",
+                                text = notificationText
+                            )
+                            navigator.hasPendingChanges = false
+                            navigator.pop()
+                        } else {
+                            postNotifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            navigator.hasPendingChanges = false
+                            navigator.pop()
+                        }
                     }
                 )
                 },
@@ -343,7 +403,10 @@ fun UtilityBillInfo(
         if (showModal) {
             DatePickerModal(
                 onDateSelected = { millis ->
-                    onReminderDateChanged(millis)
+                    val nine = atNineAm(millis)
+                    val testMillis = System.currentTimeMillis() + 10_000
+                    android.util.Log.d("REMINDER_TEST", "Picked=${Date(millis)} -> Scheduled=${Date(nine)}")
+                    onReminderDateChanged(atNineAm(millis))
                     showModal = false
                 },
                 onDismiss = { showModal = false }
@@ -793,7 +856,7 @@ fun TenantSlidersSection(
             }
 
             // if editing and there are still tenants that can be added to the utility bill
-            if (!readOnly && remainingTenants.isNotEmpty()) {
+            if (isEditing && remainingTenants.isNotEmpty()) {
                 //Fill all tenants button
 //                Box {
 //                    Button(
@@ -970,6 +1033,17 @@ fun DatePickerModal(
 fun convertMillisToDate(millis: Long): String {
     val formatter = SimpleDateFormat("dd MMMM yyyy", Locale.getDefault())
     return formatter.format(Date(millis))
+}
+
+fun atNineAm(millisAtMidnight: Long): Long{
+    val calendar = java.util.Calendar.getInstance().apply {
+        timeInMillis = millisAtMidnight
+        set(java.util.Calendar.HOUR_OF_DAY, 9)
+        set(java.util.Calendar.MINUTE, 0)
+        set(java.util.Calendar.SECOND, 0)
+        set(java.util.Calendar.MILLISECOND,0)
+    }
+    return calendar.timeInMillis
 }
 
 @Composable
