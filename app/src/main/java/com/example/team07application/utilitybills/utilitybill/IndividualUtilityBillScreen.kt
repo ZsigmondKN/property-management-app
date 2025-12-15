@@ -258,6 +258,7 @@ fun IndividualUtilityBillScreen(
                                 title = "Utility bill reminder",
                                 text = notificationText
                             )
+                            navigator.hasPendingChanges = false
                             navigator.pop()
                         } else {
                             postNotifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)

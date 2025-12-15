@@ -1,6 +1,8 @@
 package com.example.team07application.notifications
 
+import android.Manifest
 import android.content.Context
+import androidx.annotation.RequiresPermission
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.work.Worker
@@ -12,6 +14,7 @@ class UtilityReminderWorker(
     params: WorkerParameters
 ) : Worker(appContext, params) {
 
+    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
     override fun doWork(): Result {
         UtilityNotif.ensureChannel(applicationContext)
 
