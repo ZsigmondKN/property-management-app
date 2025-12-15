@@ -17,7 +17,6 @@ import com.example.team07application.relational.property.PropertyTenantCrossRef
 import com.example.team07application.relational.property.PropertyUtilitySupplierCrossRef
 import com.example.team07application.tenant.data.Tenant
 import com.example.team07application.tenant.data.TenantDao
-import com.example.team07application.utils.DatabaseSeeder
 import com.example.team07application.utils.DateConverters
 import com.example.team07application.utilitysuppliers.data.UtilitySupplier
 import com.example.team07application.utilitysuppliers.data.UtilitySupplierDao
@@ -68,18 +67,6 @@ abstract class AppDatabase : RoomDatabase() {
                         cursor.moveToFirst()
                         val count = cursor.getInt(0)
                         cursor.close()
-
-                        if (count == 0) {
-                            CoroutineScope(Dispatchers.IO).launch {
-                                try {
-                                    INSTANCE?.let { database ->
-                                        DatabaseSeeder().seed(database)
-                                    } ?: Log.e("AppDatabase", "INSTANCE is null, cannot seed database")
-                                } catch (e: Exception) {
-                                    Log.e("AppDatabase", "Error seeding database", e)
-                                }
-                            }
-                        }
                     }
                 })
                 .build()
