@@ -230,6 +230,7 @@ fun IndividualUtilityBillScreen(
                         //remind me notification
                         if (remindMeMillis == null){
                             UtilityReminderScheduler.cancel(context, bill.id)
+                            navigator.hasPendingChanges = false
                             navigator.pop()
                             return@saveChange
                         }
@@ -403,6 +404,7 @@ fun UtilityBillInfo(
             DatePickerModal(
                 onDateSelected = { millis ->
                     val nine = atNineAm(millis)
+                    val testMillis = System.currentTimeMillis() + 10_000
                     android.util.Log.d("REMINDER_TEST", "Picked=${Date(millis)} -> Scheduled=${Date(nine)}")
                     onReminderDateChanged(atNineAm(millis))
                     showModal = false
