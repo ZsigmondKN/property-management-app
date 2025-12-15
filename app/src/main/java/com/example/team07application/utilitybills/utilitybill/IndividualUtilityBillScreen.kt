@@ -132,6 +132,9 @@ fun IndividualUtilityBillScreen(
     var latestDueDates by remember(bill.id){
         mutableStateOf<Map<Long, Long?>>(emptyMap())
     }
+    var notesText by remember(bill.id) {
+        mutableStateOf(bill.notes ?: "")
+    }
     LaunchedEffect(propertyId) {
         viewModel.loadTenantsForProperty(propertyId)
     }
@@ -147,6 +150,7 @@ fun IndividualUtilityBillScreen(
                             remindMeMillis = bill.remindMeDate?.toEpochMilli()
                             imagePath = bill.imageAttachmentPath
                             selectedSupplierId = bill.utilitySupplierId
+                            notesText = bill.notes ?: ""
                         }
                         isEditing = !isEditing
                     }
@@ -192,6 +196,8 @@ fun IndividualUtilityBillScreen(
                     selectedSupplierId = selectedSupplierId,
                     onAmountChange = {amountText = it},
                     onSupplierChange = { selectedSupplierId = it},
+                    notesText = notesText,
+                    onNotesChange = { notesText = it },
                     onReminderDateChanged = { millis -> remindMeMillis = millis },
                     onImagePathChanged = { path -> imagePath = path }
                 )
@@ -226,6 +232,7 @@ fun IndividualUtilityBillScreen(
                     imagePath = imagePath,
                     amount = currentBillAmount,
                     supplierId = selectedSupplierId,
+                    notes = notesText,
                     onComplete = {
                         //remind me notification
                         if (remindMeMillis == null){
@@ -322,11 +329,12 @@ fun UtilityBillInfo(
     selectedSupplierId: Long?,
     onAmountChange: (String) -> Unit,
     onSupplierChange: (Long) -> Unit,
+    notesText: String,
+    onNotesChange: (String) -> Unit,
     onReminderDateChanged: (Long?) -> Unit,
     onImagePathChanged: (String?) -> Unit
 ) {
     val bill = billWithTenants.bill
-    var notes by remember { mutableStateOf("")}
     var showModal by remember { mutableStateOf(false)}
 
     val reminderLabel = remindMeMillis?.let { convertMillisToDate(it)} ?: "Add reminder date"
@@ -442,8 +450,8 @@ fun UtilityBillInfo(
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
                 OutlinedTextField(
-                    value = notes,
-                    onValueChange = { if (isEditing) notes = it},
+                    value = notesText,
+                    onValueChange = { if (isEditing) onNotesChange(it) },
                     enabled = isEditing,
                     readOnly = !isEditing,
                     label = { Text("Notes (optional)") },

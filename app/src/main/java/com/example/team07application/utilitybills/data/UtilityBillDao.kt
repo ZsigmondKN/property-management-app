@@ -86,6 +86,10 @@ interface UtilityBillDao {
         billId: Long,
         imagePath: String?
     )
+
+    @Query("UPDATE utility_bills SET notes = :notes WHERE id = :billId")
+    suspend fun updateBillNotes(billId: Long, notes: String?)
+
     @Query("DELETE FROM tenant_bills WHERE billId = :billId")
     suspend fun deleteTenantBillsForBill(billId: Long)
 
